@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 932 118.55">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#linear-gradient);
+      }
+
+      .cls-2, .cls-3 {
+        fill: #f9dc4a;
+      }
+
+      .cls-2, .cls-4 {
+        font-size: 74.82px;
+        letter-spacing: -.02em;
+      }
+
+      .cls-2, .cls-4, .cls-5 {
+        font-family: Cutmark-Regular, Cutmark;
+      }
+
+      .cls-6 {
+        fill: #97dfff;
+      }
+
+      .cls-4, .cls-5 {
+        fill: #fff;
+      }
+
+      .cls-5 {
+        font-size: 74.82px;
+        letter-spacing: -.02em;
+      }
+
+      .cls-7 {
+        fill: #f2f2f2;
+      }
+
+      .cls-8 {
+        fill: #ba3131;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="0" y1="59.27" x2="1029.71" y2="59.27" gradientUnits="userSpaceOnUse">
+      <stop offset=".1" stop-color="#3e84f7"/>
+      <stop offset="1" stop-color="#8886f4"/>
+    </linearGradient>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <path id="Background" class="cls-1" d="M59.05,0h970.67v118.55H59.05C26.46,118.55,0,92.09,0,59.5v-.45C0,26.46,26.46,0,59.05,0Z"/>
+    <text id="Team1" class="cls-5" transform="translate(437.94 86.08) scale(.98 1)"><tspan x="0" y="0">TM1</tspan></text>
+    <text id="Team2" class="cls-5" transform="translate(714.89 86.94) scale(.98 1)"><tspan x="0" y="0">TM2</tspan></text>
+    <rect id="TeamColor1" class="cls-6" x="353.81" y="0" width="46.76" height="118.55"/>
+    <rect id="TeamColor2" class="cls-8" x="878.95" y="0" width="46.76" height="118.55"/>
+    <text id="Score1" class="cls-2" transform="translate(571.44 86.94) scale(.98 1)"><tspan x="0" y="0">0</tspan></text>
+    <text id="Score2" class="cls-2" transform="translate(661.28 86.94) scale(.98 1)"><tspan x="0" y="0">0</tspan></text>
+    <text id="Timer" class="cls-4" transform="translate(129.77 86.94) scale(.98 1)"><tspan x="0" y="0">90:00</tspan></text>
+    <g id="Dash">
+      <rect class="cls-3" x="626.61" y="55.75" width="18.68" height="10"/>
+    </g>
+    <g id="Logo">
+      <polygon class="cls-7" points="60.85 90.83 58.28 94.49 50.41 93.97 42.34 92.13 35.82 87.49 35.62 81.82 42.68 82.59 49.88 82.72 55.47 87.15 60.85 90.83"/>
+      <polygon class="cls-7" points="84.42 81.19 78.8 87.06 71.05 92.27 62.87 94.5 66.71 90.38 72.88 87.72 81.41 82.21 84.42 81.19"/>
+      <polygon class="cls-7" points="76.51 68.31 77.91 79.29 71.37 84.5 62.65 87.11 54.75 81.58 52.28 80.1 56.84 73.12 61 66.29 67.29 66.17 73.95 66.01 76.51 68.31"/>
+      <polygon class="cls-7" points="89.27 53.9 91.99 60.72 90.29 69.15 87.3 77.11 81.19 78.22 80.04 71.76 78.82 65 81.92 58.42 85.46 52.3 89.27 53.9"/>
+      <polygon class="cls-7" points="88.55 43.57 91.43 50.76 85.54 48.16 81.54 41 77.32 34.18 78.71 31.67 84.14 36.8 88.55 43.57"/>
+      <polygon class="cls-7" points="74.72 31.26 72.45 30.96 63.71 31.07 55.69 28.13 49.25 23.95 55.72 24.02 63.55 24.46 71.1 26.32 74.72 31.26"/>
+      <polygon class="cls-7" points="44.97 25.27 43.87 26.83 37.7 29.71 32.02 33.7 31.32 34 37.15 28.71 44.97 25.27"/>
+      <polygon class="cls-7" points="55.3 32.64 51.67 38.43 47.63 44.55 40.81 46.77 33.59 46.2 33.66 35.91 40.81 31.7 47.73 28 55.3 32.64"/>
+      <polygon class="cls-7" points="83.31 49.88 79.81 54.16 79.79 54.18 79.78 54.21 76.04 62.53 68.85 61.97 61.99 61.95 55.94 54.79 50.77 47.02 54.19 40.58 58.44 34.38 65.17 33.96 71.96 34.62 73.1 35.36 78.19 42.48 83.31 49.88"/>
+      <polygon class="cls-7" points="24.77 65.6 28.98 73.19 32.42 79.29 32.62 86.08 27.02 80.44 23.49 73.33 21.19 66.02 24.77 65.6"/>
+      <polygon class="cls-7" points="57.8 63.59 53.9 71.54 49 78.96 42.37 79.63 35.89 78.2 32.06 71.16 28.12 64 30.61 56.64 32.89 49.29 40.54 49.53 48.13 49.18 51.98 55.58 56.12 62.15 56.14 62.19 56.18 62.2 57.8 63.59"/>
+      <polygon class="cls-7" points="29.96 38.06 30.06 47.09 26.96 55.8 20.7 62.65 20.84 55.65 22.07 48.27 25.24 41.62 29.96 38.06"/>
+    </g>
+  </g>
+</svg>

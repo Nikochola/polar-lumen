@@ -1,0 +1,15 @@
+{
+  "id": "lower-third",
+  "name": "Lower Third",
+  "version": "1.0.0",
+  "category": "talent",
+  "anchor": "bottom-left",
+  "viewport": { "width": 520, "height": 110 },
+  "entry": "index.html",
+  "schema": {
+    "number": { "type": "string", "label": "Number", "default": "" },
+    "name":   { "type": "string", "label": "Name",   "default": "Player Name", "multiline": true },
+    "label":  { "type": "string", "label": "Label",  "default": "" }
+  },
+  "lifecycle": { "inMs": 550, "outMs": 400, "autoOutMs": 8000 }
+}

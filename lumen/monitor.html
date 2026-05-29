@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Polar Lumen · Monitor</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background:
+      linear-gradient(45deg, #ececec 25%, transparent 25%) 0 0/16px 16px,
+      linear-gradient(-45deg, #ececec 25%, transparent 25%) 0 8px/16px 16px,
+      linear-gradient(45deg, transparent 75%, #ececec 75%) 8px -8px/16px 16px,
+      linear-gradient(-45deg, transparent 75%, #ececec 75%) -8px 0px/16px 16px,
+      #ffffff;
+    overflow: hidden;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+  }
+  #stage {
+    position: absolute;
+    width: 1920px; height: 1080px;
+    transform-origin: top left;
+    background: transparent;
+  }
+  .lumen-mount { position: absolute; pointer-events: none; }
+  .lumen-mount iframe { width: 100%; height: 100%; border: 0; background: transparent; }
+  .lumen-anchor-top-center    { top: 48px;  left: 50%; transform: translateX(-50%); }
+  .lumen-anchor-top-left      { top: 48px;  left: 48px; }
+  .lumen-anchor-top-right     { top: 48px;  right: 48px; }
+  .lumen-anchor-bottom-left   { bottom: 80px; left: 80px; }
+  .lumen-anchor-bottom-center { bottom: 56px;  left: 50%; transform: translateX(-50%); }
+  .lumen-anchor-bottom-right  { bottom: 56px;  right: 48px; }
+  .lumen-anchor-center        { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .empty {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.35); font-size: 13px; letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+</style>
+<script>window.__LUMEN_ROLE__ = "host";</script>
+<script src="/lumen/runtime/lumen.js"></script>
+<script src="/lumen/runtime/state.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div class="empty" id="empty">— Empty —</div>
+<script>
+(async function () {
+  "use strict";
+  const role = new URLSearchParams(location.search).get("role") || "preview";
+  const stage = document.getElementById("stage");
+  const empty = document.getElementById("empty");
+
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const s = Math.min(w / 1920, h / 1080);
+    stage.style.transform = "scale(" + s + ")";
+    const sw = 1920 * s, sh = 1080 * s;
+    stage.style.left = ((w - sw) / 2) + "px";
+    stage.style.top  = ((h - sh) / 2) + "px";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  await Promise.all([
+    Lumen.init(stage, { baseUrl: "/lumen/" }),
+    LumenState.ready
+  ]);
+
+  const KEY = "monitor";
+  let currentGraphic = null;
+  let busy = false;
+
+  let overrideCueId = null;
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "lumen:show-cue") {
+      overrideCueId = e.data.cueId || null;
+      render(LumenState.getState());
+    }
+  });
+
+  function pickCue(state) {
+    if (role === "selection") {
+      return overrideCueId ? LumenState.findCue(overrideCueId) : null;
+    }
+    if (role === "preview") {
+      return state.previewId ? LumenState.findCue(state.previewId) : null;
+    }
+    // program: top of stack
+    const ids = state.programIds || [];
+    return ids.length ? LumenState.findCue(ids[ids.length - 1]) : null;
+  }
+
+  function materialise(cue, state) {
+    const data = Object.assign({}, cue.data || {});
+    if (cue.graphic === "scorebug") {
+      const has = (v) => v !== undefined && v !== null && v !== "";
+      data.homeTeam  = has(data.homeTeam)  ? data.homeTeam  : state.teamHome;
+      data.awayTeam  = has(data.awayTeam)  ? data.awayTeam  : state.teamAway;
+      data.homeScore = has(data.homeScore) ? data.homeScore : state.homeScore;
+      data.awayScore = has(data.awayScore) ? data.awayScore : state.awayScore;
+      data.clock     = has(data.clock)     ? data.clock     : state.clock;
+    }
+    return data;
+  }
+
+  function unmount() {
+    const inst = Lumen.instances[KEY];
+    if (inst && inst.wrap && inst.wrap.parentNode) inst.wrap.parentNode.removeChild(inst.wrap);
+    delete Lumen.instances[KEY];
+    currentGraphic = null;
+  }
+
+  // Serialised render: if state changes while we're mid-await, remember the
+  // latest and re-render once free. This stops the operator's preview/program
+  // monitors from getting stuck on a stale cue when the user fires several takes
+  // or clears in quick succession.
+  let pendingState = null;
+  async function render(state) {
+    pendingState = state;
+    if (busy) return;
+    busy = true;
+    try {
+      while (pendingState) {
+        const s = pendingState;
+        pendingState = null;
+        await renderOnce(s);
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function renderOnce(state) {
+    const cue = pickCue(state);
+    if (!cue) {
+      if (currentGraphic) unmount();
+      empty.style.display = "";
+      return;
+    }
+    empty.style.display = "none";
+    if (cue.graphic !== currentGraphic) {
+      unmount();
+      Lumen.mount(cue.graphic, KEY);
+      currentGraphic = cue.graphic;
+      try {
+        await Lumen.cue(KEY, materialise(cue, state));
+        await Lumen.take(KEY);
+      } catch (_) {}
+    } else {
+      try { await Lumen.update(KEY, materialise(cue, state)); } catch (_) {}
+    }
+  }
+
+  LumenState.subscribe(render);
+})();
+</script>
+</body>
+</html>

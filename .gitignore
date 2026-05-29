@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local project state (the `demo` template ships; user-created projects shouldn't)
+projects/*/
+!projects/demo/
+
+# Playwright artifacts (used during local smoke-tests)
+.playwright-mcp/
+*.png
+!assets/*.png
+!lumen/graphics/**/*.png
+
+# Logs
+*.log

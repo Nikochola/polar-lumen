@@ -1,0 +1,18 @@
+{
+  "id": "scorebug",
+  "name": "Scorebug",
+  "version": "1.0.0",
+  "category": "persistent",
+  "anchor": "top-left",
+  "viewport": { "width": 520, "height": 66 },
+  "entry": "index.html",
+  "schema": {
+    "homeTeam":  { "type": "string", "default": "HOME" },
+    "awayTeam":  { "type": "string", "default": "AWAY" },
+    "homeScore": { "type": "number", "default": 0 },
+    "awayScore": { "type": "number", "default": 0 },
+    "clock":     { "type": "string", "default": "00:00" },
+    "font":      { "type": "string", "default": "Cutmark" }
+  },
+  "lifecycle": { "inMs": 700, "outMs": 500, "autoOutMs": null }
+}

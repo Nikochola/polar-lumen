@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Polar Lumen · Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #303030;
+    --bg-2:     #343434;
+    --panel:    #383838;
+    --panel-2:  #424242;
+    --border:   #464646;
+    --border-2: #565656;
+    --text:     #fafafa;
+    --muted:    #b0b0b0;
+    --subtle:   #777777;
+    --accent:   #0008ff;
+    --accent-2: #3340ff;
+    --blue:     #6aaaff;
+    --red:      #ef4444;
+    --green:    #4ade80;
+    --font:     "Geist", system-ui, sans-serif;
+    --mono:     "Geist Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;font-size:13px;line-height:1.45;}
+
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    grid-template-rows: 52px 1fr 200px;
+    grid-template-areas:
+      "header  header  header"
+      "tree    preview inspector"
+      "library library library";
+    height: 100vh;
+    background: var(--border);
+    gap: 1px;
+  }
+  .app.library-collapsed {
+    grid-template-rows: 52px 1fr 36px;
+  }
+
+  /* HEADER */
+  header.top {
+    grid-area: header;
+    background: var(--bg);
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 22px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Funnel Display", var(--font);
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .brand-symbol {
+    width: 32px;
+    height: auto;
+    display: block;
+    flex: 0 0 auto;
+  }
+  .head-actions { display:flex; align-items:center; gap:8px; }
+  .project-picker {
+    position: relative;
+  }
+  .project-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 300px;
+    padding: 12px;
+    border: 1px solid var(--border-2);
+    border-radius: 4px;
+    background: var(--bg);
+    box-shadow: 0 14px 32px rgba(0,0,0,.35);
+    z-index: 20;
+  }
+  .project-panel[hidden] { display: none; }
+  .project-panel .field { margin-bottom: 6px; }
+  .project-panel select,
+  .project-panel input { margin-bottom: 10px; }
+  .project-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+  .project-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .project-actions .btn { flex: 1; }
+
+  .btn {
+    appearance:none; height:30px; padding:0 12px; border-radius:3px;
+    border:1px solid var(--border-2); background:var(--panel); color:var(--text);
+    font-family:var(--font); font-size:12px; font-weight:500; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    text-decoration:none;
+  }
+  .btn:hover { background:var(--panel-2); }
+  .btn.primary { background:var(--accent); color:var(--text); border-color:var(--accent); font-weight:600; }
+  .btn.primary:hover { background:var(--accent-2); border-color:var(--accent-2); }
+  .btn.ghost { background:transparent; border-color:var(--border-2); color:var(--muted); }
+  .btn.ghost:hover { color:var(--text); background:var(--panel); }
+  .btn.danger { background:transparent; color:var(--red); border-color: rgba(239,68,68,.35); }
+  .btn.sm { height:26px; font-size:11px; padding:0 10px; }
+  .btn.icon { width:30px; padding:0; }
+
+  .pill { padding:3px 9px; border-radius:3px; border:1px solid var(--border-2); font-size:11px; color:var(--muted); }
+  .pill.live { color:var(--green); border-color:rgba(74,222,128,.4); background:rgba(74,222,128,.06); }
+
+  /* TREE PANE */
+  .tree-pane {
+    grid-area: tree;
+    background: var(--bg);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .pane-head {
+    height: 36px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-2);
+  }
+  .pane-head .title {
+    font-size: 10px; text-transform: uppercase; letter-spacing:.1em;
+    color: var(--muted); font-weight: 600;
+  }
+  .pane-head .count { font-size: 10px; color: var(--subtle); font-family: var(--mono); }
+  .tree-scroll { overflow-y:auto; padding: 4px 0; flex:1; }
+
+  .group {
+    margin: 4px 0;
+  }
+  .group-row {
+    display:flex; align-items:center; gap: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    border-radius: 0;
+  }
+  .group-row:hover { background: var(--panel); }
+  .group-row .chev { width:10px; height:10px; display:inline-block; transition: transform .15s; color: var(--muted); }
+  .group.collapsed .chev { transform: rotate(-90deg); }
+  .group-row .count { margin-left:auto; font-size: 10px; color: var(--subtle); font-family: var(--mono); }
+  .group.collapsed .cues { display:none; }
+
+  .cue {
+    display:flex; align-items:center; gap: 8px;
+    padding: 6px 10px 6px 28px;
+    cursor: grab;
+    user-select: none;
+    font-size: 12px;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+  .cue:active { cursor: grabbing; }
+  .cue:hover { background: var(--panel); }
+  .cue.dragging { opacity: .45; }
+  .cue.drag-over-before::before,
+  .cue.drag-over-after::after {
+    content: "";
+    position: absolute;
+    left: 26px;
+    right: 10px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .cue.drag-over-before::before { top: 0; }
+  .cue.drag-over-after::after { bottom: 0; }
+  .cue.selected {
+    background: var(--panel-2);
+    border-left-color: var(--accent);
+    color: var(--text);
+  }
+  .cue .gtag {
+    font-size: 9px; padding: 1px 6px; border-radius: 2px;
+    background: var(--border); color: var(--muted);
+    text-transform: uppercase; letter-spacing:.04em;
+    font-family: var(--mono);
+  }
+  .cue .name { flex:1; overflow:hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cue.on-air .name::after { content: "●"; color: var(--red); margin-left: 6px; font-size: 10px; }
+  .cue.action-item .gtag { background: rgba(0,8,255,.14); color: var(--accent); }
+  .cue.button-item .gtag { background: rgba(106,170,255,.12); color: var(--blue); }
+
+  /* PREVIEW PANE */
+  .preview-pane {
+    grid-area: preview;
+    background: var(--bg-2);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .preview-frame {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .preview-screen {
+    width: 100%; max-width: 100%;
+    aspect-ratio: 16 / 9;
+    background:
+      linear-gradient(45deg, #ececec 25%, transparent 25%) 0 0/24px 24px,
+      linear-gradient(-45deg, #ececec 25%, transparent 25%) 0 12px/24px 24px,
+      linear-gradient(45deg, transparent 75%, #ececec 75%) 12px -12px/24px 24px,
+      linear-gradient(-45deg, transparent 75%, #ececec 75%) -12px 0px/24px 24px,
+      #ffffff;
+    border: 1px solid var(--border-2);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .preview-screen iframe { width:100%; height:100%; border:0; background:transparent; display:block; }
+  .preview-empty {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 12px;
+  }
+  .preview-screen.empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* INSPECTOR */
+  .inspector {
+    grid-area: inspector;
+    background: var(--bg);
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .insp-body { padding: 18px; flex:1; }
+  .insp-empty { padding: 60px 20px; text-align: center; color: var(--subtle); }
+  .insp-title { font-size: 15px; font-weight: 600; margin: 0 0 2px; letter-spacing:-.01em; }
+  .insp-sub { font-size: 11px; color: var(--muted); margin: 0 0 18px; font-family: var(--mono); }
+
+  .field { display:block; font-size: 10px; text-transform: uppercase; letter-spacing:.08em; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  input[type=text], input[type=number], select, textarea {
+    width:100%; height:32px; padding:0 10px;
+    background: var(--panel); border:1px solid var(--border-2); border-radius:3px;
+    color: var(--text); font-family: var(--font); font-size: 12px; outline:none;
+  }
+  textarea { height: 64px; padding: 8px 10px; resize: vertical; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .stack > * + * { margin-top: 12px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+
+  .section { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
+  .section-title { font-size: 10px; text-transform: uppercase; letter-spacing:.08em; color: var(--subtle); font-weight: 600; margin-bottom: 10px; }
+  .step-card {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 3px;
+    padding: 10px;
+  }
+  .step-card + .step-card { margin-top: 8px; }
+  .step-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .step-title { font-size:10px; color:var(--muted); font-family:var(--mono); text-transform:uppercase; letter-spacing:.06em; }
+
+  /* LIBRARY */
+  .library {
+    grid-area: library;
+    background: var(--bg);
+    overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  .lib-scroll {
+    overflow-x: auto; overflow-y: hidden;
+    flex: 1;
+    padding: 14px 18px;
+    display:flex; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .library-collapsed .lib-scroll {
+    display: none;
+  }
+  .lib-head-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 128px;
+  }
+  .collapse-btn {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--border-2);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1;
+  }
+  .collapse-btn:hover {
+    background: var(--panel);
+    color: var(--text);
+  }
+  .lib-card {
+    flex: 0 0 220px;
+    background: var(--panel);
+    border: 1px solid var(--border-2);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: border-color .12s, transform .08s;
+  }
+  .lib-card:hover { border-color: var(--accent); }
+  .lib-thumb {
+    height: 80px;
+    background:
+      linear-gradient(45deg, #1d1d1d 25%, transparent 25%) 0 0/12px 12px,
+      linear-gradient(-45deg, #1d1d1d 25%, transparent 25%) 0 6px/12px 12px,
+      linear-gradient(45deg, transparent 75%, #1d1d1d 75%) 6px -6px/12px 12px,
+      linear-gradient(-45deg, transparent 75%, #1d1d1d 75%) -6px 0px/12px 12px,
+      #1f1f1f;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent);
+    font-family: var(--mono); font-size: 11px; letter-spacing:.1em;
+  }
+  .lib-thumb .anchor-dot {
+    position: absolute;
+    width: 14px; height: 6px;
+    background: var(--accent); border-radius: 2px;
+    box-shadow: 0 0 8px rgba(0,8,255,.45);
+  }
+  .lib-info { padding: 10px 12px; }
+  .lib-name { font-size: 13px; font-weight: 600; }
+  .lib-meta { font-size: 10px; color: var(--subtle); font-family: var(--mono); margin-top: 2px; }
+  .lib-actions { padding: 0 12px 12px; }
+  .lib-tabs { display:inline-flex; gap:4px; }
+  .lib-tabs button {
+    appearance:none; border:0; border-radius:2px; background:transparent; color:var(--muted);
+    font-family:var(--font); font-size:10px; font-weight:600; text-transform:uppercase;
+    letter-spacing:.08em; padding:4px 8px; cursor:pointer;
+  }
+  .lib-tabs button.active { background:var(--panel); color:var(--text); }
+</style>
+<script src="/lumen/runtime/lumen.js"></script>
+<script src="/lumen/runtime/state.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ HEADER ============ -->
+  <header class="top">
+    <div class="brand">
+      <img class="brand-symbol" src="/assets/lumen-symbol.svg" alt="" aria-hidden="true">
+      <span>Polar Lumen</span>
+    </div>
+    <div class="head-actions">
+      <div class="project-picker" id="projectPicker">
+        <button class="btn ghost" id="projectToggle" type="button" aria-expanded="false" aria-controls="projectPanel">Project</button>
+        <div class="project-panel" id="projectPanel" hidden>
+          <label class="field" for="projectSelect">Open Project</label>
+          <select id="projectSelect"></select>
+          <label class="field" for="projectInput">Project ID</label>
+          <input type="text" id="projectInput" autocomplete="off">
+          <div class="project-actions">
+            <button class="btn ghost" id="projectClose" type="button">Cancel</button>
+            <button class="btn primary" id="projectOpen" type="button">Open</button>
+          </div>
+          <div class="project-divider"></div>
+          <label class="field" for="newProjectName">New Project</label>
+          <input type="text" id="newProjectName" autocomplete="off" placeholder="Project name">
+          <label class="field" for="newProjectId">Project ID</label>
+          <input type="text" id="newProjectId" autocomplete="off" placeholder="project-id">
+          <button class="btn primary" id="projectCreate" type="button" style="width:100%;">Create Project</button>
+        </div>
+      </div>
+      <a class="btn ghost" href="operator">Operator view →</a>
+    </div>
+  </header>
+
+  <!-- ============ TREE ============ -->
+  <div class="tree-pane">
+    <div class="pane-head">
+      <span class="title">Rundown</span>
+    </div>
+    <div class="tree-scroll" id="treeScroll"></div>
+  </div>
+
+  <!-- ============ PREVIEW ============ -->
+  <div class="preview-pane">
+    <div class="pane-head">
+      <span class="title">Preview · Selection</span>
+      <span class="count" id="prevCueLabel">— None —</span>
+    </div>
+    <div class="preview-frame">
+      <div class="preview-screen empty-state" id="previewScreen">
+        <iframe src="/lumen/monitor.html?role=selection" id="previewMon" title="Selection preview"></iframe>
+        <div class="preview-empty" id="previewEmpty">Select cue to preview</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INSPECTOR ============ -->
+  <div class="inspector">
+    <div class="pane-head">
+      <span class="title">Inspector</span>
+    </div>
+    <div class="insp-body" id="inspBody">
+      <div class="insp-empty">Select a cue in the rundown to edit.</div>
+    </div>
+  </div>
+
+  <!-- ============ LIBRARY ============ -->
+  <div class="library">
+    <div class="pane-head">
+      <span class="title" id="libTitle">Graphics Library</span>
+      <span class="lib-tabs">
+        <button class="active" data-lib-tab="graphics">Graphics</button>
+        <button data-lib-tab="actions">Actions</button>
+        <button data-lib-tab="rosters">Rosters</button>
+      </span>
+      <span class="lib-head-actions">
+        <span class="count" id="libCount">0 templates</span>
+        <button class="collapse-btn" id="toggleLibrary" type="button" title="Collapse graphics library" aria-label="Collapse graphics library" aria-expanded="true">⌄</button>
+      </span>
+    </div>
+    <div class="lib-scroll" id="libScroll"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const all = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const escapeHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const colors = ["default","red","green","blue","purple","cyan","accent"];
+  const ACTION_TYPES = [
+    { type:"cue.take", name:"Take Cue", meta:"Put a cue on air", color:"accent", step:{ type:"cue.take", cueId:"" } },
+    { type:"cue.out", name:"Out Cue", meta:"Remove one cue or clear air", color:"red", step:{ type:"cue.out", cueId:"*" } },
+    { type:"cue.update", name:"Update Cue", meta:"Patch a cue's data live", color:"cyan", step:{ type:"cue.update", cueId:"", data:{} } },
+    { type:"prompt.select", name:"Prompt: Pick from roster", meta:"Ask operator to pick a player/entry", color:"purple", step:{ type:"prompt.select", rosterId:"", outputKey:"player", label:"Select player" } },
+    { type:"obs.switchScene", name:"OBS Scene", meta:"Switch program scene", color:"blue", step:{ type:"obs.switchScene", sceneName:"" } },
+    { type:"obs.toggleSource", name:"OBS Source", meta:"Show or hide a source", color:"blue", step:{ type:"obs.toggleSource", sceneName:"", sourceName:"", sceneItemId:"", enabled:true } },
+    { type:"state.set", name:"Set State", meta:"Set a shared state value", color:"green", step:{ type:"state.set", key:"", value:"" } },
+    { type:"state.increment", name:"Increment State", meta:"Bump a numeric value", color:"purple", step:{ type:"state.increment", key:"homeScore", delta:1 } },
+    { type:"webhook.fire", name:"Webhook", meta:"POST to a URL", color:"default", step:{ type:"webhook.fire", url:"", payload:"{}" } },
+    { type:"delay", name:"Delay", meta:"Wait inside a macro", color:"default", step:{ type:"delay", ms:1000 } }
+  ];
+
+  let manifests = {};
+  let selectedCueId = null;
+  let selectedActionId = null;
+  let selectedButtonId = null;
+  let selectedRosterId = null;
+  let collapsedGroups = new Set();
+  let libraryTab = "graphics";
+  let libraryCollapsed = false;
+  let draggingCueId = null;
+  let suppressCueClick = false;
+  let knownProjects = [];
+
+  Promise.all([
+    Lumen.init(document.createElement("div"), { baseUrl: "/lumen/" }),
+    LumenState.ready
+  ]).then(([m]) => {
+    manifests = m;
+    seedRundownIfEmpty();
+    seedActionsIfEmpty();
+    initProjectPicker();
+    renderLibrary();
+    render(LumenState.getState());
+  });
+
+  function nid() { return "c" + Math.random().toString(36).slice(2, 9); }
+  function aid() { return "a" + Math.random().toString(36).slice(2, 9); }
+  function bid() { return "b" + Math.random().toString(36).slice(2, 9); }
+  function rid() { return "r" + Math.random().toString(36).slice(2, 9); }
+  function mid() { return "m" + Math.random().toString(36).slice(2, 9); }
+
+  function shouldSeedDemoContent() {
+    return (LumenState.PROJECT_ID || "demo") === "demo";
+  }
+
+  function seedRundownIfEmpty() {
+    if (!shouldSeedDemoContent()) return;
+    if ((LumenState.rundown() || []).length > 0) return;
+    LumenState.setRundown([
+      { id: nid(), name: "Welcome",          group: "Opening Ceremony", graphic: "banner",      data: { title:"WELCOME", subtitle:"LIVE SHOW" } },
+      { id: nid(), name: "National Anthem",  group: "Opening Ceremony", graphic: "banner",      data: { title:"NATIONAL ANTHEM", subtitle:"PLEASE STAND" } },
+      { id: nid(), name: "Captains & Toss",  group: "Opening Ceremony", graphic: "banner",      data: { title:"CAPTAINS & TOSS", subtitle:"" } },
+      { id: nid(), name: "Head Coach",       group: "Opening Ceremony", graphic: "lower-third", data: { number:"", name:"Coach Name", label:"HEAD COACH" } },
+      { id: nid(), name: "Scorebug",         group: "Match",            graphic: "scorebug",    data: {} },
+      { id: nid(), name: "Touchdown",        group: "Match",            graphic: "alert",       data: { label:"TOUCHDOWN!" }, autoOutMs: 3000 },
+      { id: nid(), name: "Goal",             group: "Match",            graphic: "alert",       data: { label:"GOAL!" }, autoOutMs: 3000 },
+      { id: nid(), name: "Player Card",      group: "Match",            graphic: "lower-third", data: { number:"10", name:"Player Name", label:"TOUCHDOWN" } },
+      { id: nid(), name: "Final Whistle",    group: "Closing Ceremony", graphic: "alert",       data: { label:"FINAL WHISTLE!" }, autoOutMs: 3000 },
+      { id: nid(), name: "Final Score",      group: "Closing Ceremony", graphic: "banner",      data: { title:"FINAL SCORE", subtitle:"" } },
+      { id: nid(), name: "Man of the Match", group: "Closing Ceremony", graphic: "lower-third", data: { number:"", name:"Player Name", label:"MAN OF THE MATCH" } },
+      { id: nid(), name: "Thank You",        group: "Closing Ceremony", graphic: "banner",      data: { title:"THANK YOU", subtitle:"FROM EVERYONE ON THE CREW" } }
+    ]);
+  }
+
+  function seedActionsIfEmpty() {
+    if (!shouldSeedDemoContent()) return;
+    if ((LumenState.actions() || []).length > 0 || (LumenState.operatorButtons() || []).length > 0) return;
+    const clearId = aid(), startId = aid(), pauseId = aid();
+    LumenState.setActions([
+      { id: clearId, name: "Clear Air", description: "", color: "red", icon: "", defaultGroup: "Utility", steps: [{ type:"cue.out", cueId:"*" }] },
+      { id: startId, name: "Start Clock", description: "", color: "green", icon: "", defaultGroup: "Utility", steps: [{ type:"state.set", key:"clockRunning", value:true }] },
+      { id: pauseId, name: "Pause Clock", description: "", color: "default", icon: "", defaultGroup: "Utility", steps: [{ type:"state.set", key:"clockRunning", value:false }] }
+    ]);
+    LumenState.setOperatorButtons([
+      { id: bid(), label:"Clear Air", page:"Main", group:"Utility", color:"red", icon:"", hotkey:"", actionId:clearId, confirm:"none", cooldownMs:0 },
+      { id: bid(), label:"Start Clock", page:"Main", group:"Utility", color:"green", icon:"", hotkey:"", actionId:startId, confirm:"none", cooldownMs:0 },
+      { id: bid(), label:"Pause Clock", page:"Main", group:"Utility", color:"default", icon:"", hotkey:"", actionId:pauseId, confirm:"none", cooldownMs:0 }
+    ]);
+  }
+
+  function select(kind, id) {
+    selectedCueId = kind === "cue" ? id : null;
+    selectedActionId = kind === "action" ? id : null;
+    selectedButtonId = kind === "button" ? id : null;
+    selectedRosterId = kind === "roster" ? id : null;
+    notifyPreview(selectedCueId);
+    render(LumenState.getState());
+  }
+
+  function notifyPreview(cueId) {
+    const f = $("previewMon");
+    if (f && f.contentWindow) f.contentWindow.postMessage({ type: "lumen:show-cue", cueId: cueId }, "*");
+  }
+  $("previewMon").addEventListener("load", () => notifyPreview(selectedCueId));
+
+  function isInspectorEditing() {
+    const active = document.activeElement;
+    return active && $("inspBody").contains(active) && ["INPUT","TEXTAREA","SELECT"].includes(active.tagName);
+  }
+
+  function render(state) {
+    const inspectorEditing = isInspectorEditing();
+    if (!inspectorEditing) {
+      renderTree(state);
+      renderInspector(state);
+    }
+    const cue = selectedCueId ? LumenState.findCue(selectedCueId) : null;
+    const action = selectedActionId ? LumenState.findAction(selectedActionId) : null;
+    const button = selectedButtonId ? LumenState.findOperatorButton(selectedButtonId) : null;
+    $("prevCueLabel").textContent = cue ? cue.name : (action ? action.name : (button ? button.label : "— None —"));
+    $("previewEmpty").style.display = cue ? "none" : "";
+    $("previewScreen").classList.toggle("empty-state", !cue);
+  }
+
+  $("inspBody").addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!isInspectorEditing()) render(LumenState.getState());
+    }, 0);
+  });
+
+  $("toggleLibrary").onclick = () => {
+    libraryCollapsed = !libraryCollapsed;
+    document.querySelector(".app").classList.toggle("library-collapsed", libraryCollapsed);
+    $("toggleLibrary").textContent = libraryCollapsed ? "⌃" : "⌄";
+    $("toggleLibrary").title = libraryCollapsed ? "Expand graphics library" : "Collapse graphics library";
+    $("toggleLibrary").setAttribute("aria-label", libraryCollapsed ? "Expand graphics library" : "Collapse graphics library");
+    $("toggleLibrary").setAttribute("aria-expanded", String(!libraryCollapsed));
+  };
+
+  function initProjectPicker() {
+    const current = LumenState.PROJECT_ID || "demo";
+    $("projectToggle").textContent = `Project: ${current}`;
+    $("projectInput").value = current;
+
+    fetch("/lumen-projects", { cache: "no-cache" })
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("Project list failed")))
+      .then((data) => populateProjects(data.projects || [], current))
+      .catch(() => populateProjects([{ id: current, name: current }], current));
+
+    $("projectToggle").onclick = () => setProjectPanelOpen($("projectPanel").hidden);
+    $("projectClose").onclick = () => setProjectPanelOpen(false);
+    $("projectOpen").onclick = openSelectedProject;
+    $("projectCreate").onclick = createProject;
+    $("projectSelect").onchange = () => {
+      $("projectInput").value = $("projectSelect").value || current;
+    };
+    $("newProjectName").addEventListener("input", () => {
+      if ($("newProjectId").dataset.touched === "true") return;
+      $("newProjectId").value = projectIdFromName($("newProjectName").value);
+    });
+    $("newProjectId").addEventListener("input", () => {
+      $("newProjectId").dataset.touched = "true";
+      $("newProjectId").value = projectIdFromName($("newProjectId").value);
+    });
+    $("projectInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") openSelectedProject();
+      if (e.key === "Escape") setProjectPanelOpen(false);
+    });
+    $("newProjectName").addEventListener("keydown", handleCreateProjectKey);
+    $("newProjectId").addEventListener("keydown", handleCreateProjectKey);
+    document.addEventListener("click", (e) => {
+      if (!$("projectPicker").contains(e.target)) setProjectPanelOpen(false);
+    });
+  }
+
+  function populateProjects(projects, current) {
+    knownProjects = projects.slice();
+    const select = $("projectSelect");
+    select.innerHTML = "";
+    projects.forEach((project) => {
+      const option = document.createElement("option");
+      option.value = project.id;
+      option.textContent = project.name && project.name !== project.id ? `${project.name} (${project.id})` : project.id;
+      option.selected = project.id === current;
+      select.appendChild(option);
+    });
+    if (!projects.some((project) => project.id === current)) {
+      const option = document.createElement("option");
+      option.value = current;
+      option.textContent = current;
+      option.selected = true;
+      select.prepend(option);
+      knownProjects.unshift({ id: current, name: current });
+    }
+  }
+
+  function setProjectPanelOpen(open) {
+    $("projectPanel").hidden = !open;
+    $("projectToggle").setAttribute("aria-expanded", String(open));
+    if (open) $("projectInput").focus();
+  }
+
+  function openSelectedProject() {
+    const id = ($("projectInput").value || $("projectSelect").value || "demo").trim();
+    if (!id) return;
+    openProject(id);
+  }
+
+  function handleCreateProjectKey(e) {
+    if (e.key === "Enter") createProject();
+    if (e.key === "Escape") setProjectPanelOpen(false);
+  }
+
+  function createProject() {
+    const name = ($("newProjectName").value || "").trim();
+    const id = projectIdFromName($("newProjectId").value || name);
+    if (!id) return;
+    if (knownProjects.some((project) => project.id === id)) {
+      openProject(id);
+      return;
+    }
+    fetch("/lumen-project?project=" + encodeURIComponent(id), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name || id, state: {} })
+    })
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("Project create failed")))
+      .then(() => openProject(id))
+      .catch(() => openProject(id));
+  }
+
+  function openProject(id) {
+    const url = new URL(location.href);
+    url.searchParams.set("project", id);
+    location.href = url.pathname + url.search;
+  }
+
+  function projectIdFromName(value) {
+    return String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+  }
+
+  function renderTree(state) {
+    const rd = state.rundown || [];
+    const actions = state.actions || [];
+    const buttons = state.operatorButtons || [];
+    const programIds = new Set(state.programIds || []);
+    const sections = [];
+    const cueMap = new Map();
+    rd.forEach((c) => {
+      const g = (c.group || "Ungrouped").trim();
+      if (!cueMap.has(g)) { cueMap.set(g, { name: g, items: [] }); sections.push(cueMap.get(g)); }
+      cueMap.get(g).items.push({ kind:"cue", id:c.id, tag:c.graphic, name:c.name, onAir:programIds.has(c.id) });
+    });
+    sections.push({ name:"Custom Actions", items: actions.map((a) => ({ kind:"action", id:a.id, tag:"macro", name:a.name })) });
+    sections.push({ name:"Operator Buttons", items: buttons.map((b) => ({ kind:"button", id:b.id, tag:b.page || "Main", name:b.label })) });
+
+    $("treeScroll").innerHTML = sections.map((g) => {
+      const collapsed = collapsedGroups.has(g.name);
+      return `
+        <div class="group ${collapsed ? "collapsed" : ""}">
+          <div class="group-row" data-toggle="${escapeHtml(g.name)}">
+            <svg class="chev" viewBox="0 0 10 10" fill="currentColor"><path d="M2 3l3 4 3-4z"/></svg>
+            <span>${escapeHtml(g.name)}</span>
+            <span class="count">${g.items.length}</span>
+          </div>
+          <div class="cues">
+            ${g.items.map((item) => `
+              <div class="cue ${item.kind === "action" ? "action-item" : ""} ${item.kind === "button" ? "button-item" : ""} ${isSelected(item) ? "selected" : ""} ${item.onAir ? "on-air" : ""}" data-kind="${item.kind}" data-id="${item.id}" draggable="${item.kind === "cue"}">
+                <span class="gtag">${escapeHtml(item.tag)}</span>
+                <span class="name">${escapeHtml(item.name)}</span>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }).join("");
+
+    all(".group-row", $("treeScroll")).forEach((row) => row.addEventListener("click", () => {
+      const g = row.dataset.toggle;
+      if (collapsedGroups.has(g)) collapsedGroups.delete(g); else collapsedGroups.add(g);
+      renderTree(LumenState.getState());
+    }));
+    all(".cue", $("treeScroll")).forEach((row) => {
+      row.addEventListener("click", () => {
+        if (suppressCueClick) return;
+        select(row.dataset.kind, row.dataset.id);
+      });
+      if (row.dataset.kind === "cue") bindCueDrag(row);
+    });
+  }
+
+  function bindCueDrag(row) {
+    row.addEventListener("dragstart", (e) => {
+      draggingCueId = row.dataset.id;
+      row.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", draggingCueId);
+    });
+    row.addEventListener("dragover", (e) => {
+      if (!draggingCueId || draggingCueId === row.dataset.id) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      markCueDropTarget(row, e);
+    });
+    row.addEventListener("dragleave", () => {
+      row.classList.remove("drag-over-before", "drag-over-after");
+    });
+    row.addEventListener("drop", (e) => {
+      if (!draggingCueId || draggingCueId === row.dataset.id) return;
+      e.preventDefault();
+      const after = isAfterCueMidpoint(row, e);
+      reorderCue(draggingCueId, row.dataset.id, after);
+      draggingCueId = null;
+      clearCueDropTargets();
+      suppressCueClick = true;
+      setTimeout(() => { suppressCueClick = false; }, 0);
+    });
+    row.addEventListener("dragend", () => {
+      draggingCueId = null;
+      row.classList.remove("dragging");
+      clearCueDropTargets();
+      suppressCueClick = true;
+      setTimeout(() => { suppressCueClick = false; }, 0);
+    });
+  }
+
+  function markCueDropTarget(row, e) {
+    clearCueDropTargets();
+    row.classList.add(isAfterCueMidpoint(row, e) ? "drag-over-after" : "drag-over-before");
+  }
+
+  function isAfterCueMidpoint(row, e) {
+    const rect = row.getBoundingClientRect();
+    return e.clientY > rect.top + rect.height / 2;
+  }
+
+  function clearCueDropTargets() {
+    all(".drag-over-before, .drag-over-after", $("treeScroll")).forEach((el) => {
+      el.classList.remove("drag-over-before", "drag-over-after");
+    });
+  }
+
+  function reorderCue(dragId, targetId, afterTarget) {
+    const rundown = (LumenState.rundown() || []).slice();
+    const from = rundown.findIndex((cue) => cue.id === dragId);
+    const target = rundown.find((cue) => cue.id === targetId);
+    if (from < 0 || !target) return;
+    const moved = Object.assign({}, rundown[from], { group: target.group });
+    rundown.splice(from, 1);
+    let to = rundown.findIndex((cue) => cue.id === targetId);
+    if (to < 0) return;
+    if (afterTarget) to += 1;
+    rundown.splice(to, 0, moved);
+    LumenState.setRundown(rundown);
+  }
+
+  function isSelected(item) {
+    return (item.kind === "cue" && selectedCueId === item.id) ||
+      (item.kind === "action" && selectedActionId === item.id) ||
+      (item.kind === "button" && selectedButtonId === item.id);
+  }
+
+  function renderInspector(state) {
+    if (selectedCueId) return renderCueInspector(state);
+    if (selectedActionId) return renderActionInspector(state);
+    if (selectedButtonId) return renderButtonInspector(state);
+    if (selectedRosterId) return renderRosterInspector(state);
+    $("inspBody").innerHTML = '<div class="insp-empty">Select a cue, custom action, operator button, or roster to edit.</div>';
+  }
+
+  function renderCueInspector(state) {
+    const body = $("inspBody");
+    const cue = LumenState.findCue(selectedCueId);
+    if (!cue) { body.innerHTML = '<div class="insp-empty">Cue not found.</div>'; return; }
+    const mf = manifests[cue.graphic] || {};
+    const schema = mf.schema || {};
+    const groupNames = Array.from(new Set((state.rundown || []).map((c) => c.group).filter(Boolean)));
+    body.innerHTML = `
+      <h2 class="insp-title">${escapeHtml(cue.name)}</h2>
+      <p class="insp-sub">${escapeHtml(mf.name || cue.graphic)} · ${mf.lifecycle && mf.lifecycle.autoOutMs ? "auto-out " + (mf.lifecycle.autoOutMs/1000) + "s" : "manual"}</p>
+      <div class="stack">
+        <div><label class="field">Cue Name</label><input type="text" id="cueName" value="${escapeHtml(cue.name)}"></div>
+        <div><label class="field">Group</label><input type="text" id="cueGroup" value="${escapeHtml(cue.group || "")}" list="groupList" placeholder="(ungrouped)">
+          <datalist id="groupList">${groupNames.map((g) => `<option value="${escapeHtml(g)}">`).join("")}</datalist></div>
+      </div>
+      <div class="section"><div class="section-title">Data</div><div class="stack">
+        ${Object.keys(schema).length === 0 ? '<div class="insp-sub">This graphic has no editable fields.</div>' : Object.entries(schema).map(([k, def]) => {
+          const val = cue.data && cue.data[k] != null ? cue.data[k] : (def.default || "");
+          if (def.multiline) {
+            return `<div><label class="field">${escapeHtml(def.label || k)}</label><textarea data-data="${k}" rows="2" style="resize:vertical; min-height:54px; font-family:inherit;">${escapeHtml(val)}</textarea><div class="insp-sub" style="margin-top:2px;">Press Enter for a line break.</div></div>`;
+          }
+          return `<div><label class="field">${escapeHtml(def.label || k)}</label><input type="text" data-data="${k}" value="${escapeHtml(val)}"></div>`;
+        }).join("")}
+      </div></div>
+      ${mf.lifecycle && mf.lifecycle.autoOutMs ? `<div class="section"><div class="section-title">Timing</div><label class="field">Auto-out override (ms)</label><input type="text" id="autoOut" value="${cue.autoOutMs != null ? cue.autoOutMs : ""}" placeholder="${mf.lifecycle.autoOutMs}"></div>` : ""}
+      <div class="section"><div class="section-title">Arrange</div><div class="row">
+        <button class="btn sm" id="moveUp">↑ Up</button><button class="btn sm" id="moveDown">↓ Down</button><button class="btn sm" id="dup">Duplicate</button><button class="btn sm danger" id="del">Delete</button>
+      </div></div>`;
+    $("cueName").addEventListener("input", (e) => LumenState.updateCue(cue.id, { name: e.target.value }));
+    $("cueGroup").addEventListener("input", (e) => LumenState.updateCue(cue.id, { group: e.target.value }));
+    all("[data-data]", body).forEach((el) => el.addEventListener("input", () => {
+      const patch = {}; patch[el.dataset.data] = el.value;
+      LumenState.updateCue(cue.id, { data: patch });
+    }));
+    if ($("autoOut")) $("autoOut").addEventListener("input", (e) => LumenState.updateCue(cue.id, { autoOutMs: e.target.value.trim() ? parseInt(e.target.value, 10) : null }));
+    $("moveUp").addEventListener("click", () => LumenState.moveCue(cue.id, -1));
+    $("moveDown").addEventListener("click", () => LumenState.moveCue(cue.id, 1));
+    $("dup").addEventListener("click", () => {
+      const copy = Object.assign({}, cue, { id: nid(), name: cue.name + " (copy)", data: Object.assign({}, cue.data || {}) });
+      LumenState.addCue(copy); select("cue", copy.id);
+    });
+    $("del").addEventListener("click", () => {
+      if (!confirm("Delete this cue?")) return;
+      LumenState.removeCue(cue.id); select(null, null);
+    });
+  }
+
+  function renderActionInspector(state) {
+    const body = $("inspBody");
+    const action = LumenState.findAction(selectedActionId);
+    if (!action) { body.innerHTML = '<div class="insp-empty">Custom action not found.</div>'; return; }
+    body.innerHTML = `
+      <h2 class="insp-title">${escapeHtml(action.name)}</h2>
+      <p class="insp-sub">Custom action · ${(action.steps || []).length} step${(action.steps || []).length === 1 ? "" : "s"}</p>
+      <div class="stack">
+        <div><label class="field">Name</label><input type="text" id="actName" value="${escapeHtml(action.name)}"></div>
+        <div><label class="field">Description</label><textarea id="actDesc">${escapeHtml(action.description || "")}</textarea></div>
+        <div class="row">
+          <div><label class="field">Default Group</label><input type="text" id="actGroup" value="${escapeHtml(action.defaultGroup || "")}" placeholder="Utility"></div>
+          <div><label class="field">Color</label><select id="actColor">${colors.map((c) => `<option value="${c}" ${c === (action.color || "default") ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+        </div>
+      </div>
+      <div class="section"><div class="section-title">Steps</div><div id="stepsList">${(action.steps || []).map((step, i) => stepHtml(step, i, state)).join("")}</div>
+        <div class="row" style="margin-top:10px;"><select id="addStepType">${ACTION_TYPES.map((a) => `<option value="${a.type}">${a.type}</option>`).join("")}</select><button class="btn sm" id="addStep">Add Step</button></div>
+      </div>
+      <div class="section"><div class="section-title">Use On Operator</div><button class="btn primary sm" id="createButton">Create Operator Button</button></div>
+      <div class="section"><div class="section-title">Manage</div><div class="row"><button class="btn sm" id="dupAction">Duplicate</button><button class="btn sm danger" id="delAction">Delete</button></div></div>`;
+    $("actName").addEventListener("input", (e) => LumenState.updateAction(action.id, { name: e.target.value }));
+    $("actDesc").addEventListener("input", (e) => LumenState.updateAction(action.id, { description: e.target.value }));
+    $("actGroup").addEventListener("input", (e) => LumenState.updateAction(action.id, { defaultGroup: e.target.value }));
+    $("actColor").addEventListener("change", (e) => LumenState.updateAction(action.id, { color: e.target.value }));
+    bindStepEvents(action);
+    $("addStep").addEventListener("click", () => {
+      const def = ACTION_TYPES.find((a) => a.type === $("addStepType").value);
+      LumenState.updateAction(action.id, { steps: (action.steps || []).concat(clone(def.step)) });
+    });
+    $("createButton").addEventListener("click", () => {
+      const button = { id: bid(), label: action.name, page:"Main", group: action.defaultGroup || "Utility", color: action.color || "default", icon: action.icon || "", hotkey:"", actionId: action.id, confirm:"none", cooldownMs:0 };
+      LumenState.addOperatorButton(button); select("button", button.id);
+    });
+    $("dupAction").addEventListener("click", () => {
+      const copy = Object.assign({}, action, { id: aid(), name: action.name + " (copy)", steps: clone(action.steps || []) });
+      LumenState.addAction(copy); select("action", copy.id);
+    });
+    $("delAction").addEventListener("click", () => {
+      if (!confirm("Delete this custom action? Buttons using it will be unassigned.")) return;
+      LumenState.removeAction(action.id); select(null, null);
+    });
+  }
+
+  function stepHtml(step, i, state) {
+    return `<div class="step-card" data-step="${i}">
+      <div class="step-head"><span class="step-title">${i + 1}. ${escapeHtml(step.type)}</span><div>
+        <button class="btn sm" data-step-up="${i}">↑</button><button class="btn sm" data-step-down="${i}">↓</button><button class="btn sm" data-step-dup="${i}">Duplicate</button><button class="btn sm danger" data-step-del="${i}">Delete</button>
+      </div></div>
+      <label class="field">Type</label><select data-step-type="${i}">${ACTION_TYPES.map((a) => `<option value="${a.type}" ${a.type === step.type ? "selected" : ""}>${a.type}</option>`).join("")}</select>
+      <div class="stack" style="margin-top:8px;">${stepFieldsHtml(step, i, state)}</div>
+    </div>`;
+  }
+
+  function stepFieldsHtml(step, i, state) {
+    const cues = state.rundown || [];
+    if (step.type === "prompt.select") {
+      const rs = state.rosters || [];
+      return `<div><label class="field">Roster</label><select data-step-field="${i}" data-field="rosterId"><option value="">Select roster</option>${rs.map((r) => `<option value="${r.id}" ${r.id === step.rosterId ? "selected" : ""}>${escapeHtml(r.name || r.id)}</option>`).join("")}</select></div>
+        <div><label class="field">Output token name</label><input type="text" data-step-field="${i}" data-field="outputKey" value="${escapeHtml(step.outputKey || "player")}" placeholder="player"></div>
+        <div><label class="field">Modal label</label><input type="text" data-step-field="${i}" data-field="label" value="${escapeHtml(step.label || "")}" placeholder="Select player"></div>
+        <div class="insp-sub" style="margin-top:6px;">Later steps can reference fields via tokens like <code style="font-family:var(--mono);">{{${escapeHtml(step.outputKey || "player")}.name}}</code> and <code style="font-family:var(--mono);">{{${escapeHtml(step.outputKey || "player")}.number}}</code>.</div>`;
+    }
+    if (step.type === "cue.update") {
+      const cueOpts = cues.map((c) => `<option value="${c.id}" ${c.id === step.cueId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
+      const entries = Object.entries(step.data || {});
+      const selectedCue = cues.find((c) => c.id === step.cueId);
+      const mfSchema = selectedCue && manifests[selectedCue.graphic] && manifests[selectedCue.graphic].schema || {};
+      const schemaKeys = Object.keys(mfSchema);
+      const listId = "schemaKeys_" + i;
+      const datalist = schemaKeys.length ? `<datalist id="${listId}">${schemaKeys.map((k) => `<option value="${escapeHtml(k)}">`).join("")}</datalist>` : "";
+      const hint = schemaKeys.length ? `<div class="insp-sub" style="margin-top:4px;">Valid keys for this graphic: <code style="font-family:var(--mono);">${schemaKeys.map(escapeHtml).join(", ")}</code> (case-sensitive)</div>` : "";
+      const rows = entries.length ? entries.map(([k, v], r) => dataRowHtml(i, r, k, v, listId)).join("") : dataRowHtml(i, 0, "", "", listId);
+      return `<div><label class="field">Cue</label><select data-step-field="${i}" data-field="cueId"><option value="">Select cue</option>${cueOpts}</select></div>
+        <div><label class="field">Data patch (keys are graphic fields, values may use tokens)</label><div data-data-rows="${i}">${rows}</div>${datalist}${hint}<button class="btn sm" data-add-data-row="${i}" style="margin-top:6px;">+ Add field</button></div>`;
+    }
+    if (["cue.take","cue.out"].includes(step.type)) return `<div><label class="field">Cue</label><select data-step-field="${i}" data-field="cueId"><option value="">Select cue</option>${step.type === "cue.out" ? `<option value="*" ${step.cueId === "*" ? "selected" : ""}>All on-air cues</option>` : ""}${cues.map((c) => `<option value="${c.id}" ${c.id === step.cueId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("")}</select></div>`;
+    if (step.type === "obs.switchScene") return `<div><label class="field">Scene name</label><input type="text" data-step-field="${i}" data-field="sceneName" value="${escapeHtml(step.sceneName || "")}"></div>`;
+    if (step.type === "obs.toggleSource") return `<div><label class="field">Scene name</label><input type="text" data-step-field="${i}" data-field="sceneName" value="${escapeHtml(step.sceneName || "")}"></div><div><label class="field">Scene item id</label><input type="text" data-step-field="${i}" data-field="sceneItemId" value="${escapeHtml(step.sceneItemId || "")}"></div><div><label class="field">Enabled</label><select data-step-field="${i}" data-field="enabled"><option value="true" ${step.enabled !== false ? "selected" : ""}>true</option><option value="false" ${step.enabled === false ? "selected" : ""}>false</option></select></div>`;
+    if (step.type === "state.set") return `<div><label class="field">State key</label><input type="text" data-step-field="${i}" data-field="key" value="${escapeHtml(step.key || "")}"></div><div><label class="field">Value</label><input type="text" data-step-field="${i}" data-field="value" value="${escapeHtml(step.value != null ? step.value : "")}"></div>`;
+    if (step.type === "state.increment") return `<div><label class="field">State key</label><input type="text" data-step-field="${i}" data-field="key" value="${escapeHtml(step.key || "")}"></div><div><label class="field">Delta</label><input type="number" data-step-field="${i}" data-field="delta" value="${escapeHtml(step.delta != null ? step.delta : 1)}"></div>`;
+    if (step.type === "webhook.fire") return `<div><label class="field">URL</label><input type="text" data-step-field="${i}" data-field="url" value="${escapeHtml(step.url || "")}"></div><div><label class="field">Payload JSON</label><textarea data-step-field="${i}" data-field="payload">${escapeHtml(step.payload || "{}")}</textarea></div>`;
+    return `<div><label class="field">Delay (ms)</label><input type="number" data-step-field="${i}" data-field="ms" value="${escapeHtml(step.ms || 1000)}"></div>`;
+  }
+
+  function dataRowHtml(stepIndex, rowIndex, k, v, listId) {
+    const listAttr = listId ? ` list="${listId}"` : "";
+    return `<div class="row" data-data-row="${stepIndex}:${rowIndex}" style="margin-top:6px;">
+      <input type="text" placeholder="field"${listAttr} data-data-key="${stepIndex}:${rowIndex}" value="${escapeHtml(k)}">
+      <input type="text" placeholder="value (supports {{tokens}})" data-data-val="${stepIndex}:${rowIndex}" value="${escapeHtml(v == null ? "" : v)}">
+      <button class="btn sm danger" data-del-data-row="${stepIndex}:${rowIndex}" style="flex:0 0 auto; width:32px;">×</button>
+    </div>`;
+  }
+
+  function readDataRows(stepIndex) {
+    const out = {};
+    all(`[data-data-row^="${stepIndex}:"]`).forEach((row) => {
+      const k = row.querySelector(`[data-data-key]`);
+      const v = row.querySelector(`[data-data-val]`);
+      if (k && k.value.trim()) out[k.value.trim()] = v ? v.value : "";
+    });
+    return out;
+  }
+
+  function bindStepEvents(action) {
+    const saveSteps = (steps) => LumenState.updateAction(action.id, { steps });
+    all("[data-step-type]").forEach((el) => el.addEventListener("change", () => {
+      const steps = clone(action.steps || []);
+      const def = ACTION_TYPES.find((a) => a.type === el.value);
+      steps[parseInt(el.dataset.stepType, 10)] = clone(def.step);
+      saveSteps(steps);
+    }));
+    all("[data-step-field]").forEach((el) => el.addEventListener("input", () => updateStepField(action, el)));
+    all("[data-step-field]").forEach((el) => el.addEventListener("change", () => updateStepField(action, el)));
+    all("[data-step-up]").forEach((el) => el.addEventListener("click", () => moveStep(action, parseInt(el.dataset.stepUp, 10), -1)));
+    all("[data-step-down]").forEach((el) => el.addEventListener("click", () => moveStep(action, parseInt(el.dataset.stepDown, 10), 1)));
+    all("[data-step-dup]").forEach((el) => el.addEventListener("click", () => {
+      const i = parseInt(el.dataset.stepDup, 10), steps = clone(action.steps || []);
+      steps.splice(i + 1, 0, clone(steps[i])); saveSteps(steps);
+    }));
+    all("[data-step-del]").forEach((el) => el.addEventListener("click", () => {
+      const i = parseInt(el.dataset.stepDel, 10), steps = clone(action.steps || []);
+      steps.splice(i, 1); saveSteps(steps);
+    }));
+    all("[data-data-key],[data-data-val]").forEach((el) => el.addEventListener("input", () => {
+      const stepIndex = parseInt((el.dataset.dataKey || el.dataset.dataVal).split(":")[0], 10);
+      const steps = clone(action.steps || []);
+      if (steps[stepIndex]) { steps[stepIndex].data = readDataRows(stepIndex); saveSteps(steps); }
+    }));
+    all("[data-add-data-row]").forEach((el) => el.addEventListener("click", () => {
+      const stepIndex = parseInt(el.dataset.addDataRow, 10);
+      const steps = clone(action.steps || []);
+      if (!steps[stepIndex]) return;
+      const data = Object.assign({}, steps[stepIndex].data || {});
+      let key = "field", n = 1; while (key in data) { key = "field" + (++n); }
+      data[key] = "";
+      steps[stepIndex].data = data;
+      saveSteps(steps);
+    }));
+    all("[data-del-data-row]").forEach((el) => el.addEventListener("click", () => {
+      const [si, ri] = el.dataset.delDataRow.split(":").map((n) => parseInt(n, 10));
+      const steps = clone(action.steps || []);
+      if (!steps[si]) return;
+      const entries = Object.entries(steps[si].data || {});
+      entries.splice(ri, 1);
+      steps[si].data = Object.fromEntries(entries);
+      saveSteps(steps);
+    }));
+  }
+
+  function updateStepField(action, el) {
+    const steps = clone(action.steps || []);
+    const step = steps[parseInt(el.dataset.stepField, 10)];
+    step[el.dataset.field] = coerceValue(el.value);
+    LumenState.updateAction(action.id, { steps });
+  }
+
+  function moveStep(action, index, delta) {
+    const steps = clone(action.steps || []);
+    const j = Math.max(0, Math.min(steps.length - 1, index + delta));
+    if (index === j) return;
+    const [step] = steps.splice(index, 1);
+    steps.splice(j, 0, step);
+    LumenState.updateAction(action.id, { steps });
+  }
+
+  function renderButtonInspector(state) {
+    const body = $("inspBody");
+    const button = LumenState.findOperatorButton(selectedButtonId);
+    if (!button) { body.innerHTML = '<div class="insp-empty">Operator button not found.</div>'; return; }
+    const groups = Array.from(new Set((state.operatorButtons || []).map((b) => b.group).filter(Boolean)));
+    body.innerHTML = `
+      <h2 class="insp-title">${escapeHtml(button.label)}</h2><p class="insp-sub">Operator button</p>
+      <div class="stack">
+        <div><label class="field">Label</label><input type="text" id="btnLabel" value="${escapeHtml(button.label)}"></div>
+        <div class="row"><div><label class="field">Page</label><input type="text" id="btnPage" value="${escapeHtml(button.page || "Main")}"></div><div><label class="field">Group</label><input type="text" id="btnGroup" value="${escapeHtml(button.group || "")}" list="buttonGroups"><datalist id="buttonGroups">${groups.map((g) => `<option value="${escapeHtml(g)}">`).join("")}</datalist></div></div>
+        <div><label class="field">Custom Action</label><select id="btnAction"><option value="">No action</option>${(state.actions || []).map((a) => `<option value="${a.id}" ${a.id === button.actionId ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("")}</select></div>
+        <div class="row"><div><label class="field">Color</label><select id="btnColor">${colors.map((c) => `<option value="${c}" ${c === (button.color || "default") ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label class="field">Hotkey</label><input type="text" id="btnHotkey" value="${escapeHtml(button.hotkey || "")}"></div></div>
+        <div class="row"><div><label class="field">Confirm</label><select id="btnConfirm">${["none","tap","hold"].map((c) => `<option value="${c}" ${c === (button.confirm || "none") ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label class="field">Cooldown (ms)</label><input type="number" id="btnCooldown" value="${escapeHtml(button.cooldownMs || 0)}"></div></div>
+      </div>
+      <div class="section"><div class="section-title">Arrange</div><div class="row"><button class="btn sm" id="moveBtnUp">↑ Up</button><button class="btn sm" id="moveBtnDown">↓ Down</button><button class="btn sm" id="dupBtn">Duplicate</button><button class="btn sm danger" id="delBtn">Delete</button></div></div>`;
+    $("btnLabel").addEventListener("input", (e) => LumenState.updateOperatorButton(button.id, { label:e.target.value }));
+    $("btnPage").addEventListener("input", (e) => LumenState.updateOperatorButton(button.id, { page:e.target.value }));
+    $("btnGroup").addEventListener("input", (e) => LumenState.updateOperatorButton(button.id, { group:e.target.value }));
+    $("btnAction").addEventListener("change", (e) => LumenState.updateOperatorButton(button.id, { actionId:e.target.value }));
+    $("btnColor").addEventListener("change", (e) => LumenState.updateOperatorButton(button.id, { color:e.target.value }));
+    $("btnHotkey").addEventListener("input", (e) => LumenState.updateOperatorButton(button.id, { hotkey:e.target.value }));
+    $("btnConfirm").addEventListener("change", (e) => LumenState.updateOperatorButton(button.id, { confirm:e.target.value }));
+    $("btnCooldown").addEventListener("input", (e) => LumenState.updateOperatorButton(button.id, { cooldownMs:parseInt(e.target.value, 10) || 0 }));
+    $("moveBtnUp").addEventListener("click", () => LumenState.moveOperatorButton(button.id, -1));
+    $("moveBtnDown").addEventListener("click", () => LumenState.moveOperatorButton(button.id, 1));
+    $("dupBtn").addEventListener("click", () => { const copy = Object.assign({}, button, { id: bid(), label: button.label + " (copy)" }); LumenState.addOperatorButton(copy); select("button", copy.id); });
+    $("delBtn").addEventListener("click", () => { if (!confirm("Delete this operator button?")) return; LumenState.removeOperatorButton(button.id); select(null, null); });
+  }
+
+  function renderRosterInspector(state) {
+    const body = $("inspBody");
+    const roster = LumenState.findRoster(selectedRosterId);
+    if (!roster) { body.innerHTML = '<div class="insp-empty">Roster not found.</div>'; return; }
+    const members = roster.members || [];
+    body.innerHTML = `
+      <h2 class="insp-title">${escapeHtml(roster.name || "Untitled roster")}</h2>
+      <p class="insp-sub">Roster · ${members.length} member${members.length === 1 ? "" : "s"}</p>
+      <div class="stack">
+        <div><label class="field">Name</label><input type="text" id="rosName" value="${escapeHtml(roster.name || "")}"></div>
+      </div>
+      <div class="section"><div class="section-title">Members</div>
+        <div id="memberList">${members.map((m, i) => `
+          <div class="step-card" data-member="${i}">
+            <div class="row"><div><label class="field">Number</label><input type="text" data-member-field="${i}" data-field="number" value="${escapeHtml(m.number == null ? "" : m.number)}"></div>
+              <div style="flex:2;"><label class="field">Name</label><input type="text" data-member-field="${i}" data-field="name" value="${escapeHtml(m.name || "")}"></div></div>
+            <div style="margin-top:6px; text-align:right;"><button class="btn sm danger" data-member-del="${i}">Remove</button></div>
+          </div>`).join("")}</div>
+        <button class="btn sm" id="addMember" style="margin-top:10px;">+ Add member</button>
+      </div>
+      <div class="section"><div class="section-title">Manage</div>
+        <div class="row"><button class="btn sm" id="dupRoster">Duplicate</button><button class="btn sm danger" id="delRoster">Delete</button></div>
+      </div>`;
+    $("rosName").addEventListener("input", (e) => LumenState.updateRoster(roster.id, { name: e.target.value }));
+    all("[data-member-field]").forEach((el) => el.addEventListener("input", () => {
+      const i = parseInt(el.dataset.memberField, 10);
+      const ms = (LumenState.findRoster(roster.id).members || []).slice();
+      if (!ms[i]) return;
+      ms[i] = Object.assign({}, ms[i], { [el.dataset.field]: el.value });
+      LumenState.updateRoster(roster.id, { members: ms });
+    }));
+    all("[data-member-del]").forEach((el) => el.addEventListener("click", () => {
+      const i = parseInt(el.dataset.memberDel, 10);
+      const ms = (LumenState.findRoster(roster.id).members || []).slice();
+      ms.splice(i, 1);
+      LumenState.updateRoster(roster.id, { members: ms });
+    }));
+    $("addMember").addEventListener("click", () => {
+      const ms = (LumenState.findRoster(roster.id).members || []).slice();
+      ms.push({ id: mid(), name: "", number: "" });
+      LumenState.updateRoster(roster.id, { members: ms });
+    });
+    $("dupRoster").addEventListener("click", () => {
+      const copy = { id: rid(), name: (roster.name || "Roster") + " (copy)", members: clone(roster.members || []) };
+      LumenState.addRoster(copy); select("roster", copy.id);
+    });
+    $("delRoster").addEventListener("click", () => {
+      if (!confirm("Delete this roster? Action steps referencing it will need to be re-pointed.")) return;
+      LumenState.removeRoster(roster.id); select(null, null);
+    });
+  }
+
+  function renderLibrary() {
+    all("[data-lib-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.libTab === libraryTab);
+      b.onclick = () => { libraryTab = b.dataset.libTab; renderLibrary(); };
+    });
+    if (libraryTab === "actions") return renderActionLibrary();
+    if (libraryTab === "rosters") return renderRosterLibrary();
+    const list = Object.values(manifests);
+    $("libTitle").textContent = "Graphics Library";
+    $("libCount").textContent = `${list.length} template${list.length === 1 ? "" : "s"}`;
+    $("libScroll").innerHTML = list.map((mf) => `
+      <div class="lib-card"><div class="lib-thumb"><span>${escapeHtml((mf.viewport && mf.viewport.width) || "")}×${escapeHtml((mf.viewport && mf.viewport.height) || "")}</span><span class="anchor-dot" style="${anchorDotStyle(mf.anchor)}"></span></div>
+      <div class="lib-info"><div class="lib-name">${escapeHtml(mf.name)}</div><div class="lib-meta">${escapeHtml(mf.id)} · ${escapeHtml(mf.anchor || "")}</div></div>
+      <div class="lib-actions"><button class="btn primary sm" style="width:100%;" data-add="${mf.id}">+ Add to rundown</button></div></div>`).join("");
+    all("[data-add]", $("libScroll")).forEach((b) => b.addEventListener("click", () => addCueFromManifest(b.dataset.add)));
+  }
+
+  function renderRosterLibrary() {
+    const rs = LumenState.rosters();
+    $("libTitle").textContent = "Rosters";
+    $("libCount").textContent = `${rs.length} roster${rs.length === 1 ? "" : "s"}`;
+    $("libScroll").innerHTML = `
+      <div class="lib-card"><div class="lib-thumb" style="color:var(--green);"><span>NEW</span></div>
+        <div class="lib-info"><div class="lib-name">New Roster</div><div class="lib-meta">empty list</div></div>
+        <div class="lib-actions"><button class="btn primary sm" style="width:100%;" id="newRoster">+ Create roster</button></div></div>
+      ${rs.map((r) => `<div class="lib-card"><div class="lib-thumb"><span>${(r.members || []).length} members</span></div>
+        <div class="lib-info"><div class="lib-name">${escapeHtml(r.name || "Untitled")}</div><div class="lib-meta">${escapeHtml(r.id)}</div></div>
+        <div class="lib-actions"><button class="btn primary sm" style="width:100%;" data-edit-roster="${r.id}">Edit</button></div></div>`).join("")}`;
+    $("newRoster").addEventListener("click", () => {
+      const r = { id: rid(), name: "New Roster", members: [] };
+      LumenState.addRoster(r); select("roster", r.id);
+    });
+    all("[data-edit-roster]").forEach((el) => el.addEventListener("click", () => select("roster", el.dataset.editRoster)));
+  }
+
+  function renderActionLibrary() {
+    $("libTitle").textContent = "Actions Library";
+    $("libCount").textContent = `${ACTION_TYPES.length} action type${ACTION_TYPES.length === 1 ? "" : "s"}`;
+    $("libScroll").innerHTML = ACTION_TYPES.map((a) => `
+      <div class="lib-card"><div class="lib-thumb"><span>${escapeHtml(a.type)}</span></div>
+      <div class="lib-info"><div class="lib-name">${escapeHtml(a.name)}</div><div class="lib-meta">${escapeHtml(a.meta)}</div></div>
+      <div class="lib-actions"><button class="btn primary sm" style="width:100%;" data-add-action="${a.type}">+ New custom action</button></div></div>`).join("");
+    all("[data-add-action]", $("libScroll")).forEach((b) => b.addEventListener("click", () => addCustomAction(b.dataset.addAction)));
+  }
+
+  function addCueFromManifest(id) {
+    const mf = manifests[id], data = {};
+    Object.entries(mf.schema || {}).forEach(([k, v]) => { data[k] = v.default; });
+    let group = "Ungrouped";
+    if (selectedCueId) {
+      const selected = LumenState.findCue(selectedCueId);
+      if (selected && selected.group) group = selected.group;
+    } else {
+      const rd = LumenState.rundown();
+      if (rd[0] && rd[0].group) group = rd[0].group;
+    }
+    const cue = { id: nid(), name: mf.name, group, graphic: mf.id, data };
+    LumenState.addCue(cue); select("cue", cue.id);
+  }
+
+  function addCustomAction(type) {
+    const def = ACTION_TYPES.find((a) => a.type === type);
+    const action = { id: aid(), name: def.name, description: "", color: def.color, icon: "", defaultGroup: "Utility", steps: [clone(def.step)] };
+    LumenState.addAction(action); select("action", action.id);
+  }
+
+  function anchorDotStyle(anchor) {
+    const positions = {
+      "top-center":"top:14px; left:50%; transform:translateX(-50%)", "top-left":"top:14px; left:14px", "top-right":"top:14px; right:14px",
+      "bottom-left":"bottom:14px; left:14px", "bottom-center":"bottom:14px; left:50%; transform:translateX(-50%)", "bottom-right":"bottom:14px; right:14px",
+      "center":"top:50%; left:50%; transform:translate(-50%,-50%); width:36px; height:14px"
+    };
+    return positions[anchor] || positions.center;
+  }
+
+  function coerceValue(value) {
+    if (value === "true") return true;
+    if (value === "false") return false;
+    if (value !== "" && !Number.isNaN(Number(value))) return Number(value);
+    return value;
+  }
+  function clone(value) { return JSON.parse(JSON.stringify(value == null ? {} : value)); }
+
+  LumenState.subscribe(render);
+})();
+</script>
+</body>
+</html>

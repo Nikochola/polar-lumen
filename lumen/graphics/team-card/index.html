@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lumen · Team Card</title>
+<script src="../../runtime/lumen.js"></script>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: transparent; overflow: hidden;
+  }
+  #wrap {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transform: scale(1.02);
+    transition: opacity 600ms cubic-bezier(.16,1,.3,1), transform 600ms cubic-bezier(.16,1,.3,1);
+    will-change: opacity, transform;
+  }
+  #wrap.live { opacity: 1; transform: scale(1); }
+  #wrap.out  { opacity: 0; transform: scale(1.02); }
+  #svgHost { width: 100%; height: 100%; }
+  #svgHost svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="svgHost"></div>
+</div>
+<script>
+(function () {
+  const wrap = document.getElementById("wrap");
+  const host = document.getElementById("svgHost");
+  let currentSrc = null;
+
+  async function loadSvg(src) {
+    if (!src || src === currentSrc) return;
+    try {
+      const res = await fetch(src, { cache: "no-cache" });
+      if (!res.ok) throw new Error("fetch failed");
+      host.innerHTML = await res.text();
+      const svg = host.querySelector("svg");
+      if (svg) {
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        svg.removeAttribute("width");
+        svg.removeAttribute("height");
+      }
+      currentSrc = src;
+    } catch (_) {
+      host.innerHTML = "";
+      currentSrc = null;
+    }
+  }
+
+  function apply(d) {
+    loadSvg(d && d.svg ? d.svg : "home.svg");
+  }
+
+  Lumen.manifestId("team-card");
+  Lumen.register({
+    async load(d) { await loadSvg(d && d.svg ? d.svg : "home.svg"); },
+    play()  { return new Promise(r => { wrap.classList.remove("out"); wrap.classList.add("live"); setTimeout(r, 600); }); },
+    async update(d) { await loadSvg(d && d.svg ? d.svg : currentSrc); },
+    stop()  { return new Promise(r => { wrap.classList.remove("live"); wrap.classList.add("out"); setTimeout(r, 600); }); }
+  });
+})();
+</script>
+</body>
+</html>

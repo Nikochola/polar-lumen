@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lumen · Alert</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="../../runtime/lumen.js"></script>
+<style>
+  html,body { margin:0; padding:0; height:100%; background:transparent; overflow:hidden; }
+  #stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .burst {
+    position:absolute; width:680px; height:680px; border-radius:50%;
+    background: radial-gradient(circle, rgba(245,166,35,.55) 0%, rgba(245,166,35,0) 70%);
+    opacity: 0; transform: scale(0.2);
+  }
+  .burst.live { animation: radialPulse 1.4s ease-out; }
+  @keyframes radialPulse { 0%{transform:scale(.2); opacity:.85} 100%{transform:scale(2.4); opacity:0} }
+  .label {
+    position:relative;
+    font-family:"Bebas Neue",sans-serif;
+    font-size: 220px; letter-spacing: 12px; line-height: 1;
+    color:#F0F4FF;
+    -webkit-text-stroke: 2px #F5A623;
+    text-shadow: 0 0 30px rgba(245,166,35,.85), 0 0 60px rgba(245,166,35,.45), 0 6px 24px rgba(0,0,0,.6);
+    transform: scale(.4); opacity:0;
+    transition: transform .55s cubic-bezier(.16,1,.3,1), opacity .35s ease;
+  }
+  .label.live { transform: scale(1); opacity:1; }
+  .label.out  { transform: scale(1.05); opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="burst" id="burst"></div>
+  <div class="label" id="label">TOUCHDOWN!</div>
+</div>
+<script>
+(function () {
+  const burst = document.getElementById("burst");
+  const label = document.getElementById("label");
+  Lumen.manifestId("alert");
+  Lumen.register({
+    load(d) { label.textContent = (d.label || "TOUCHDOWN!").toUpperCase(); },
+    play()  { return new Promise(r => {
+      burst.classList.remove("live"); void burst.offsetWidth; burst.classList.add("live");
+      label.classList.remove("out"); label.classList.add("live");
+      setTimeout(r, 550);
+    }); },
+    update(d) { label.textContent = (d.label || "").toUpperCase(); },
+    stop()  { return new Promise(r => {
+      label.classList.remove("live"); label.classList.add("out");
+      setTimeout(() => { label.classList.remove("out"); r(); }, 500);
+    }); }
+  });
+})();
+</script>
+</body>
+</html>

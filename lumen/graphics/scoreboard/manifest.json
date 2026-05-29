@@ -1,0 +1,16 @@
+{
+  "id": "scoreboard",
+  "name": "Scoreboard",
+  "version": "1.0.0",
+  "category": "persistent",
+  "anchor": "bottom-center",
+  "viewport": { "width": 560, "height": 65 },
+  "entry": "index.html",
+  "schema": {
+    "homeTeam":  { "type": "string", "default": "HOME" },
+    "awayTeam":  { "type": "string", "default": "AWAY" },
+    "homeScore": { "type": "number", "default": 0 },
+    "awayScore": { "type": "number", "default": 0 }
+  },
+  "lifecycle": { "inMs": 600, "outMs": 500, "autoOutMs": null }
+}

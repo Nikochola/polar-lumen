@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Polar Lumen · Operator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #303030;
+    --bg-2:     #343434;
+    --panel:    #383838;
+    --panel-2:  #424242;
+    --border:   #464646;
+    --border-2: #565656;
+    --text:     #fafafa;
+    --muted:    #b0b0b0;
+    --subtle:   #777777;
+    --accent:   #0008ff; --accent-2:#3340ff;
+    --green:#4ade80; --red:#ef4444; --blue:#6aaaff; --purple:#a78bfa; --cyan:#22d3ee;
+    --font:"Geist", system-ui, -apple-system, sans-serif;
+    --mono:"Geist Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.4;}
+
+  .app { display:grid; grid-template-rows: auto auto auto 1fr; height:100vh; }
+
+  header.top {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 22px; border-bottom: 1px solid var(--border);
+    background: rgba(38,38,38,.92); backdrop-filter: blur(10px);
+  }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; letter-spacing:-.01em; }
+  .brand .mark { width:26px; height:26px; background:var(--accent); color:var(--text); border-radius:3px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .brand .sub { color:var(--subtle); font-size:11px; font-weight:400; margin-left:4px; }
+  .head-info { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+  .head-info .pill { padding:4px 10px; border-radius:3px; border:1px solid var(--border-2); }
+  .head-info .pill.live { color:var(--green); border-color:rgba(34,197,94,.35); background:rgba(34,197,94,.06); }
+  .btn {
+    appearance:none; height:32px; padding:0 12px; border-radius:3px;
+    border:1px solid var(--border-2); background:var(--panel); color:var(--text);
+    font-family:var(--font); font-size:12px; font-weight:500; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    text-decoration:none;
+  }
+  .btn:hover { background:var(--panel-2); }
+  .btn.ghost { background:transparent; border-color:var(--border); color:var(--muted); }
+  .btn.danger { background:transparent; color:var(--red); border-color: rgba(239,68,68,.3); }
+
+  /* Cue bar with monitors */
+  .cuebar { display:grid; grid-template-columns: 1fr 120px 1fr; gap:0; border-bottom:1px solid var(--border); background:var(--panel); }
+  .cuebar .slot { padding:12px 22px; display:flex; align-items:center; gap:14px; min-height:120px; }
+  .cuebar .monitor {
+    width: 178px; height: 100px; flex-shrink:0;
+    border: 1px solid var(--border);
+    border-radius: 3px; overflow: hidden;
+    background: #14141a;
+    position: relative;
+  }
+  .cuebar .monitor iframe { width:100%; height:100%; border:0; background:transparent; }
+  .cuebar .slot.preview .monitor { border-color: rgba(96,165,250,.45); box-shadow: 0 0 0 1px rgba(96,165,250,.15); }
+  .cuebar .slot.program .monitor { border-color: rgba(239,68,68,.5);  box-shadow: 0 0 0 1px rgba(239,68,68,.18); }
+  .cuebar .slot-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
+  .cuebar .label { font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:var(--subtle); font-weight:600; }
+  .cuebar .name  { font-weight:500; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cuebar .meta  { font-size:11px; color:var(--muted); font-family:var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cuebar .slot.preview { border-right:1px solid var(--border); }
+  .cuebar .slot.preview .label { color:var(--blue); }
+  .cuebar .slot.program .label { color:var(--red); }
+  .cuebar .slot.program { background: rgba(239,68,68,0.03); }
+  .cuebar .take { display:flex; align-items:center; justify-content:center; }
+  .cuebar .take button {
+    width:100%; height:100%; border:0; background:var(--accent); color:var(--text);
+    font-family:var(--font); font-size:18px; font-weight:700; letter-spacing:.12em; cursor:pointer;
+  }
+  .cuebar .take button:hover { background:var(--accent-2); }
+  .cuebar .take button:disabled { background:var(--border-2); color:var(--subtle); cursor:not-allowed; }
+
+  /* Body — groups + button grids */
+  .body { overflow-y: auto; padding: 24px 28px 80px; }
+
+  .group { margin-bottom: 32px; }
+  .group-head {
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .group-title { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--text); font-weight: 600; }
+  .group-meta  { font-size: 11px; color: var(--subtle); font-family: var(--mono); }
+
+  .button-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .action {
+    appearance:none;
+    background: var(--panel);
+    border: 1px solid var(--border-2);
+    border-radius: 4px;
+    padding: 16px 14px;
+    min-height: 96px;
+    text-align: left;
+    color: var(--text);
+    font-family: var(--font);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: background .1s, border-color .1s, transform .08s;
+    position: relative;
+    overflow: hidden;
+  }
+  .action:hover { background: var(--panel-2); border-color: #333; }
+  .action:active { transform: scale(0.98); }
+  .action .name {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .action .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px;
+  }
+  .action .tag {
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: var(--bg);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    font-size: 10px;
+    border: 1px solid var(--border-2);
+  }
+  .action .data {
+    color: var(--subtle);
+    font-family: var(--mono);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 60%;
+  }
+
+  /* Type-colored left edge */
+  .action::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--accent);
+    opacity: .7;
+  }
+  .action[data-graphic="banner"]::before      { background: var(--purple); }
+  .action[data-graphic="lower-third"]::before { background: var(--cyan); }
+  .action[data-graphic="scorebug"]::before    { background: var(--accent); }
+  .action[data-graphic="alert"]::before       { background: var(--red); }
+  .action[data-color="red"]::before            { background: var(--red); }
+  .action[data-color="green"]::before          { background: var(--green); }
+  .action[data-color="blue"]::before           { background: var(--blue); }
+  .action[data-color="purple"]::before         { background: var(--purple); }
+  .action[data-color="cyan"]::before           { background: var(--cyan); }
+  .action[data-color="accent"]::before         { background: var(--accent); }
+
+  /* States */
+  .action.preview {
+    border-color: var(--blue);
+    box-shadow: inset 0 0 0 1px rgba(96,165,250,.4);
+  }
+  .action.program {
+    border-color: var(--red);
+    background: linear-gradient(180deg, rgba(239,68,68,.08), rgba(239,68,68,.02));
+    box-shadow: 0 0 0 1px rgba(239,68,68,.35), 0 0 24px rgba(239,68,68,.15);
+  }
+  .action.program .tag { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+  .action.running {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(0,8,255,.35);
+  }
+  .action.running .tag { color: var(--accent); border-color: rgba(0,8,255,.35); }
+  .action.failed {
+    border-color: var(--red);
+    box-shadow: inset 0 0 0 1px rgba(239,68,68,.35);
+  }
+  .action.failed .tag { color: #fca5a5; border-color: rgba(239,68,68,.4); }
+  .action.program::after {
+    content: "ON AIR";
+    position: absolute; top: 8px; right: 8px;
+    font-size: 9px; font-weight: 700; letter-spacing: .1em;
+    color: var(--red); padding: 2px 6px; border-radius: 2px;
+    background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4);
+  }
+
+  .empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--subtle);
+  }
+  .empty .btn { margin-top: 14px; }
+
+  /* Mode toggle */
+  .modes {
+    display: inline-flex; padding: 3px; background: var(--panel); border: 1px solid var(--border-2);
+    border-radius: 3px;
+  }
+  .modes button {
+    appearance:none; background:transparent; border:0;
+    color: var(--muted); font-family: var(--font); font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 2px; cursor: pointer;
+    letter-spacing: .03em;
+  }
+  .modes button.active { background: var(--accent); color: var(--text); }
+
+  .page-tab {
+    appearance: none; border: 0; background: transparent;
+    color: var(--muted); font-family: var(--font); font-size: 12px; font-weight: 600;
+    padding: 8px 16px; border-radius: 3px 3px 0 0; cursor: pointer;
+    border-bottom: 2px solid transparent;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .page-tab:hover { color: var(--text); background: var(--panel); }
+  .page-tab.active { color: var(--text); border-bottom-color: var(--accent); background: var(--panel); }
+  .page-tab .count { font-family: var(--mono); font-size: 10px; color: var(--subtle); margin-left: 6px; }
+  .page-tab.active .count { color: var(--blue); }
+  .page-tab.draggable { cursor: grab; }
+  .page-tab.draggable:active { cursor: grabbing; }
+  .page-tab.drag-over { box-shadow: inset 2px 0 0 0 var(--accent); }
+  .page-lock {
+    appearance: none; border: 0; background: transparent;
+    color: var(--subtle); font-family: var(--font); font-size: 14px; font-weight: 600;
+    padding: 8px 10px; border-radius: 3px 3px 0 0; cursor: pointer;
+    margin-right: 4px; border-bottom: 2px solid transparent;
+  }
+  .page-lock:hover { color: var(--text); background: var(--panel); }
+  .page-lock.unlocked { color: var(--accent); }
+</style>
+<script src="/lumen/runtime/lumen.js"></script>
+<script src="/lumen/runtime/state.js"></script>
+<script src="/lumen/runtime/actions.js"></script>
+<script src="/obs.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark">L</div>
+      <div>Polar Lumen <span class="sub">Operator</span></div>
+    </div>
+    <div class="head-info">
+      <div class="modes" title="Click behaviour for action buttons">
+        <button class="active" data-mode="take">1-tap TAKE</button>
+        <button data-mode="preview">Preview first</button>
+      </div>
+      <span class="pill" id="connPill">Waiting for overlay…</span>
+      <span class="pill" id="clockPill">— · 00:00</span>
+      <button class="btn ghost" id="obsBtn" title="Connect to OBS WebSocket"><span id="obsDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#ef4444; margin-right:6px;"></span>OBS</button>
+      <a class="btn ghost" href="editor" style="text-decoration:none;">Editor view →</a>
+      <button class="btn danger" id="hideAll">Clear Air</button>
+    </div>
+  </header>
+
+  <div class="cuebar">
+    <div class="slot preview" id="previewSlot">
+      <div class="monitor"><iframe src="/lumen/monitor.html?role=preview" title="Preview monitor"></iframe></div>
+      <div class="slot-info">
+        <div class="label">Preview · Next</div>
+        <div class="name" id="prevName">— Empty —</div>
+        <div class="meta" id="prevMeta"></div>
+      </div>
+    </div>
+    <div class="take">
+      <button id="takeBtn" disabled>TAKE</button>
+    </div>
+    <div class="slot program" id="programSlot">
+      <div class="monitor"><iframe src="/lumen/monitor.html?role=program" title="Program monitor"></iframe></div>
+      <div class="slot-info">
+        <div class="label">Program · On Air</div>
+        <div class="name" id="progName">— Empty —</div>
+        <div class="meta" id="progMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pageTabs" style="display:flex; gap:4px; padding:10px 22px 0; background:var(--bg); border-bottom:1px solid var(--border); overflow-x:auto;"></div>
+
+  <div class="body" id="body"></div>
+</div>
+
+<div id="toastStack" style="position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:2000; pointer-events:none;"></div>
+
+<div id="obsOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:var(--panel); border:1px solid var(--border-2); border-radius:6px; min-width:420px; max-width:520px; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+    <div style="padding:14px 18px; border-bottom:1px solid var(--border); font-weight:600; display:flex; justify-content:space-between; align-items:center;">
+      <span>OBS WebSocket</span>
+      <span id="obsStatus" style="font-size:11px; color:var(--subtle);">Disconnected</span>
+    </div>
+    <div style="padding:14px 18px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:grid; grid-template-columns:1fr 90px; gap:8px;">
+        <div><label style="font-size:11px; color:var(--muted); display:block; margin-bottom:4px;">Host</label><input id="obsHost" type="text" value="localhost" style="width:100%; padding:6px 8px; background:var(--bg); border:1px solid var(--border-2); color:var(--text); border-radius:3px;"></div>
+        <div><label style="font-size:11px; color:var(--muted); display:block; margin-bottom:4px;">Port</label><input id="obsPort" type="text" value="4455" style="width:100%; padding:6px 8px; background:var(--bg); border:1px solid var(--border-2); color:var(--text); border-radius:3px;"></div>
+      </div>
+      <div><label style="font-size:11px; color:var(--muted); display:block; margin-bottom:4px;">Password (optional)</label><input id="obsPass" type="password" style="width:100%; padding:6px 8px; background:var(--bg); border:1px solid var(--border-2); color:var(--text); border-radius:3px;"></div>
+      <div id="obsError" style="color:var(--red); font-size:12px; min-height:14px;"></div>
+      <div style="border-top:1px solid var(--border); padding-top:10px;">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Current scene: <span id="obsCurrent" style="color:var(--text); font-family:var(--mono);">—</span></div>
+        <div id="obsScenes" style="display:flex; flex-direction:column; gap:4px; max-height:200px; overflow-y:auto;"></div>
+      </div>
+      <div style="font-size:11px; color:var(--subtle); padding-top:6px;">In OBS Studio: <em>Tools → WebSocket Server Settings</em> → enable, copy port and (optional) password here.</div>
+    </div>
+    <div style="padding:10px 14px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn ghost" id="obsClose">Close</button>
+      <button class="btn danger" id="obsDisconnect">Disconnect</button>
+      <button class="btn" id="obsConnect" style="background:var(--accent); border-color:var(--accent);">Connect</button>
+    </div>
+  </div>
+</div>
+
+<div id="promptOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
+  <div id="promptModal" style="background:var(--panel); border:1px solid var(--border-2); border-radius:6px; min-width:380px; max-width:520px; max-height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+    <div style="padding:14px 18px; border-bottom:1px solid var(--border); font-weight:600;" id="promptLabel">Select</div>
+    <div id="promptList" style="overflow-y:auto; padding:8px 10px; flex:1;"></div>
+    <div style="padding:10px 14px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn ghost" id="promptCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const all = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const escapeHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  let manifests = {};
+  let clickMode = "take"; // "take" | "preview"
+  let activePage = null; // null = all
+  let pagesUnlocked = false;
+  try { activePage = localStorage.getItem("lumen_op_page") || null; } catch (_) {}
+  try { pagesUnlocked = localStorage.getItem("lumen_op_pagelock") === "0"; } catch (_) {}
+  const buttonStatus = {};
+  const cooldownUntil = {};
+
+  Promise.all([
+    Lumen.init(document.createElement("div"), { baseUrl: "/lumen/" }),
+    LumenState.ready
+  ]).then(([m]) => {
+    manifests = m;
+    LumenActions.configure({ manifests });
+    render(LumenState.getState());
+  });
+
+  function showToast(message, kind) {
+    const stack = $("toastStack");
+    if (!stack) return;
+    const el = document.createElement("div");
+    const isError = kind === "error";
+    el.style.cssText = "background:" + (isError ? "rgba(239,68,68,0.95)" : "rgba(74,222,128,0.95)") +
+      "; color:#0a0a0c; font-weight:600; font-size:13px; padding:10px 16px; border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.4); max-width:520px; pointer-events:auto;";
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => { el.style.transition = "opacity .35s, transform .35s"; el.style.opacity = "0"; el.style.transform = "translateY(8px)"; }, 3200);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3700);
+  }
+
+  // ===================== OBS connect UI =====================
+  (function setupObsUi() {
+    const overlay = $("obsOverlay");
+    const dot = $("obsDot");
+    const statusEl = $("obsStatus");
+    const errEl = $("obsError");
+    const scenesEl = $("obsScenes");
+    const currentEl = $("obsCurrent");
+    const conn = OBS.loadConn();
+    $("obsHost").value = conn.host || "localhost";
+    $("obsPort").value = conn.port || 4455;
+    $("obsPass").value = conn.password || "";
+
+    function updateUi(s) {
+      dot.style.background = s.connected ? "#4ade80" : (s.connecting ? "#f5a623" : "#ef4444");
+      statusEl.textContent = s.connecting ? "Connecting…" : (s.connected ? "Connected" : "Disconnected");
+      errEl.textContent = s.error || "";
+      currentEl.textContent = s.currentScene || "—";
+      scenesEl.innerHTML = (s.scenes || []).length
+        ? s.scenes.map((name) => `<button class="btn ghost" data-scene="${escapeHtml(name)}" style="justify-content:flex-start; ${name === s.currentScene ? "border-color:var(--accent); color:var(--text);" : ""}">${name === s.currentScene ? "▶ " : "  "}${escapeHtml(name)}</button>`).join("")
+        : `<div style="color:var(--subtle); font-size:12px;">No scenes loaded.</div>`;
+      all("[data-scene]", scenesEl).forEach((b) => b.addEventListener("click", () => OBS.switchScene(b.dataset.scene).catch((e) => { errEl.textContent = String(e.message || e); })));
+    }
+    OBS.subscribe(updateUi);
+    updateUi(OBS.state);
+
+    $("obsBtn").addEventListener("click", () => { overlay.style.display = "flex"; updateUi(OBS.state); });
+    $("obsClose").addEventListener("click", () => { overlay.style.display = "none"; });
+    $("obsDisconnect").addEventListener("click", () => OBS.disconnect());
+    $("obsConnect").addEventListener("click", async () => {
+      errEl.textContent = "";
+      try {
+        await OBS.connect($("obsHost").value.trim() || "localhost", parseInt($("obsPort").value, 10) || 4455, $("obsPass").value);
+      } catch (err) {
+        errEl.textContent = String(err.message || err);
+      }
+    });
+
+    // Auto-reconnect on load if we have saved credentials
+    if (conn.host) {
+      OBS.connect(conn.host, conn.port || 4455, conn.password || "").catch(() => {});
+    }
+  })();
+
+  window.LumenPrompt = {
+    ask({ roster, label }) {
+      return new Promise((resolve) => {
+        const overlay = $("promptOverlay");
+        const list = $("promptList");
+        $("promptLabel").textContent = label || ("Select from " + (roster.name || "roster"));
+        const members = (roster && roster.members) || [];
+        list.innerHTML = members.length
+          ? members.map((m, i) => `<button class="action" data-pick="${i}" style="width:100%; margin:4px 0; min-height:auto; padding:10px 14px;">
+              <div style="display:flex; gap:12px; align-items:center;">
+                <div style="font-family:var(--mono); font-size:13px; color:var(--muted); min-width:34px;">${escapeHtml(m.number == null ? "" : m.number)}</div>
+                <div style="font-weight:600;">${escapeHtml(m.name || "(unnamed)")}</div>
+              </div></button>`).join("")
+          : `<div style="padding:24px; text-align:center; color:var(--subtle);">Roster is empty. Add members in the Editor.</div>`;
+        overlay.style.display = "flex";
+        function cleanup() {
+          overlay.style.display = "none";
+          list.innerHTML = "";
+        }
+        all("[data-pick]", list).forEach((btn) => btn.addEventListener("click", () => {
+          const m = members[parseInt(btn.dataset.pick, 10)];
+          cleanup();
+          resolve(m ? Object.assign({}, m) : null);
+        }));
+        $("promptCancel").onclick = () => { cleanup(); resolve(null); };
+      });
+    }
+  };
+
+  $("takeBtn").addEventListener("click", () => LumenActions.doTake());
+  $("hideAll").addEventListener("click", () => {
+    // Hard reset: clear program + preview together so a pending take can't sneak in
+    // after the clear, and any future overlay sync sees a fully-empty target state.
+    LumenState.setState({ programIds: [], previewId: null });
+    for (const k of Object.keys(buttonStatus)) delete buttonStatus[k];
+    render(LumenState.getState());
+  });
+
+  all(".modes button").forEach((b) => {
+    b.addEventListener("click", () => {
+      clickMode = b.dataset.mode;
+      all(".modes button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+  });
+
+  // ============ Render groups + buttons ============
+  // Memoise the expensive button-grid + tab-strip rebuild. The clock ticks every
+  // second; without this guard we'd flash-rebuild the DOM 60×/min and break in-progress
+  // drags, focused inputs, and the OBS modal.
+  let lastButtonsRef = null;
+  let lastProgramSig = null;
+  let lastActivePage = null;
+  let lastStatusSig = null;
+  let lastPageOrderSig = null;
+  let lastPagesUnlocked = null;
+  function render(state) {
+    const prev = state.previewId ? LumenState.findCue(state.previewId) : null;
+    const programIds = state.programIds || [];
+    const topProgram = programIds.length ? LumenState.findCue(programIds[programIds.length - 1]) : null;
+    $("prevName").textContent = prev ? prev.name : "— Empty —";
+    $("prevMeta").textContent = prev ? prev.graphic : "";
+    $("progName").textContent = topProgram ? topProgram.name : "— Empty —";
+    $("progMeta").textContent = programIds.length > 1
+      ? `${programIds.length} on air · top: ${topProgram.graphic}`
+      : (topProgram ? topProgram.graphic : "");
+    $("takeBtn").disabled = !prev;
+
+    const allButtons = state.operatorButtons || [];
+    const programSig = programIds.join(",");
+    const statusSig = Object.keys(buttonStatus).sort().map((k) => k + ":" + buttonStatus[k]).join("|");
+    const pageOrderSig = (state.pageOrder || []).join(",");
+    if (lastButtonsRef === allButtons
+        && lastProgramSig === programSig
+        && lastActivePage === activePage
+        && lastStatusSig === statusSig
+        && lastPageOrderSig === pageOrderSig
+        && lastPagesUnlocked === pagesUnlocked) {
+      $("clockPill").textContent = `${state.quarter || "—"} · ${state.clock || "00:00"}${state.clockRunning ? " ▶" : ""}`;
+      return;
+    }
+    lastButtonsRef = allButtons;
+    lastProgramSig = programSig;
+    lastActivePage = activePage;
+    lastStatusSig = statusSig;
+    lastPageOrderSig = pageOrderSig;
+    lastPagesUnlocked = pagesUnlocked;
+
+    renderPageTabs(allButtons);
+    if (allButtons.length === 0) {
+      $("body").innerHTML = `
+        <div class="empty">
+          <div style="font-size:15px; color:var(--muted);">No operator buttons.</div>
+          <div style="font-size:12px; margin-top:6px;">Switch to the Editor to create custom actions and assign buttons.</div>
+          <a class="btn" href="editor" style="text-decoration:none; margin-top:14px;">Open Editor</a>
+        </div>`;
+      return;
+    }
+    const buttons = activePage ? allButtons.filter((b) => ((b.page || "Main").trim() === activePage)) : allButtons;
+    if (buttons.length === 0) {
+      $("body").innerHTML = `<div class="empty"><div style="font-size:13px;">No buttons on this view yet.</div></div>`;
+      return;
+    }
+
+    const buckets = [];
+    const bucketMap = new Map();
+    for (const b of buttons) {
+      const group = (b.group || "Ungrouped").trim();
+      const g = activePage ? group : `${(b.page || "Main").trim()} · ${group}`;
+      if (!bucketMap.has(g)) {
+        bucketMap.set(g, { name: g, items: [] });
+        buckets.push(bucketMap.get(g));
+      }
+      bucketMap.get(g).items.push(b);
+    }
+
+    $("body").innerHTML = buckets.map((b) => {
+      const liveCount = b.items.filter((button) => buttonTargetsOnAir(button, programIds)).length;
+      return `
+        <div class="group">
+          <div class="group-head">
+            <div class="group-title">${escapeHtml(b.name)}</div>
+            <div class="group-meta">${b.items.length} button${b.items.length === 1 ? "" : "s"}${liveCount ? ` · ${liveCount} on air` : ""}</div>
+          </div>
+          <div class="button-grid">
+            ${b.items.map((button) => operatorButtonHtml(button, programIds)).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    all(".action", $("body")).forEach((btn) => {
+      const id = btn.dataset.id;
+      const button = LumenState.findOperatorButton(id);
+      if (!button) return;
+      if (button.confirm === "hold") {
+        let holdTimer = null;
+        btn.addEventListener("pointerdown", () => {
+          holdTimer = setTimeout(() => runButton(button), 700);
+        });
+        ["pointerup","pointerleave","pointercancel"].forEach((ev) => btn.addEventListener(ev, () => {
+          if (holdTimer) clearTimeout(holdTimer);
+          holdTimer = null;
+        }));
+      } else {
+        btn.addEventListener("click", () => runButton(button));
+      }
+    });
+    $("clockPill").textContent = `${state.quarter || "—"} · ${state.clock || "00:00"}${state.clockRunning ? " ▶" : ""}`;
+  }
+
+  function renderPageTabs(buttons) {
+    const pageCounts = new Map();
+    for (const b of buttons) {
+      const p = (b.page || "Main").trim();
+      pageCounts.set(p, (pageCounts.get(p) || 0) + 1);
+    }
+    const present = Array.from(pageCounts.keys());
+    const saved = (LumenState.getState().pageOrder || []).filter((p) => pageCounts.has(p));
+    const pages = saved.concat(present.filter((p) => !saved.includes(p)));
+    if (activePage && !pageCounts.has(activePage)) activePage = null;
+    const draggable = pagesUnlocked;
+    const tabs = [{ name: null, label: "All", count: buttons.length, fixed: true }]
+      .concat(pages.map((p) => ({ name: p, label: p, count: pageCounts.get(p), fixed: false })));
+    $("pageTabs").innerHTML = `
+      <button class="page-lock ${draggable ? "unlocked" : ""}" id="pageLockBtn" title="${draggable ? "Tabs unlocked — drag to reorder. Click to lock." : "Click to unlock and rearrange tabs."}">${draggable ? "🔓" : "🔒"}</button>
+      ${tabs.map((t) => `
+        <button class="page-tab ${t.name === activePage ? "active" : ""} ${draggable && !t.fixed ? "draggable" : ""}"
+          data-page="${escapeHtml(t.name == null ? "" : t.name)}"
+          ${draggable && !t.fixed ? "draggable=\"true\"" : ""}>
+          ${escapeHtml(t.label)}<span class="count">${t.count}</span>
+        </button>`).join("")}`;
+
+    $("pageLockBtn").addEventListener("click", () => {
+      pagesUnlocked = !pagesUnlocked;
+      try { localStorage.setItem("lumen_op_pagelock", pagesUnlocked ? "0" : "1"); } catch (_) {}
+      render(LumenState.getState());
+    });
+
+    all(".page-tab", $("pageTabs")).forEach((tab) => {
+      tab.addEventListener("click", (e) => {
+        if (draggable && !tab.dataset.page === false && tab.classList.contains("draggable")) {
+          // suppress click navigation when in drag mode — still allow "All" tab to work
+        }
+        const v = tab.dataset.page;
+        activePage = v ? v : null;
+        try { activePage ? localStorage.setItem("lumen_op_page", activePage) : localStorage.removeItem("lumen_op_page"); } catch (_) {}
+        render(LumenState.getState());
+      });
+
+      if (!draggable || !tab.classList.contains("draggable")) return;
+      tab.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", tab.dataset.page);
+        e.dataTransfer.effectAllowed = "move";
+      });
+      tab.addEventListener("dragover", (e) => { e.preventDefault(); tab.classList.add("drag-over"); });
+      tab.addEventListener("dragleave", () => tab.classList.remove("drag-over"));
+      tab.addEventListener("drop", (e) => {
+        e.preventDefault();
+        tab.classList.remove("drag-over");
+        const moving = e.dataTransfer.getData("text/plain");
+        const target = tab.dataset.page;
+        if (!moving || !target || moving === target) return;
+        const order = pages.slice();
+        const from = order.indexOf(moving);
+        const to = order.indexOf(target);
+        if (from < 0 || to < 0) return;
+        order.splice(from, 1);
+        order.splice(to, 0, moving);
+        LumenState.setState({ pageOrder: order });
+      });
+    });
+  }
+
+  function operatorButtonHtml(button, programIds) {
+    const action = LumenState.findAction(button.actionId);
+    const status = buttonStatus[button.id] || "";
+    const onAir = buttonTargetsOnAir(button, programIds);
+    const cls = ["action", status, onAir ? "program" : ""].filter(Boolean).join(" ");
+    const stepCount = action && action.steps ? action.steps.length : 0;
+    return `
+      <button class="${cls}" data-id="${button.id}" data-color="${escapeHtml(button.color || (action && action.color) || "default")}" title="${escapeHtml(action ? action.name : "No action assigned")}">
+        <div class="name">${escapeHtml(button.label)}</div>
+        <div class="row">
+          <span class="tag">${escapeHtml(status === "failed" ? "failed" : (status === "running" ? "running" : `${stepCount} step${stepCount === 1 ? "" : "s"}`))}</span>
+          <span class="data">${escapeHtml(action ? action.name : "No action")}</span>
+        </div>
+      </button>
+    `;
+  }
+
+  async function runButton(button) {
+    const action = LumenState.findAction(button.actionId);
+    if (!action) return;
+    // Double-fire guard: ignore repeat presses while this button's action is mid-run.
+    if (buttonStatus[button.id] === "running") return;
+    if (cooldownUntil[button.id] && cooldownUntil[button.id] > Date.now()) return;
+    if (button.confirm === "tap" && !confirm(`Run ${button.label}?`)) return;
+    const previewOnly = clickMode === "preview" && LumenActions.isSingleCueTake(action);
+    buttonStatus[button.id] = "running";
+    render(LumenState.getState());
+    try {
+      await LumenActions.run(button.actionId, { previewOnly });
+      buttonStatus[button.id] = "";
+      if (button.cooldownMs) cooldownUntil[button.id] = Date.now() + button.cooldownMs;
+    } catch (err) {
+      buttonStatus[button.id] = "failed";
+      showToast((err && err.message) ? err.message : String(err), "error");
+      setTimeout(() => { if (buttonStatus[button.id] === "failed") { buttonStatus[button.id] = ""; render(LumenState.getState()); } }, 4000);
+    }
+    render(LumenState.getState());
+    if (button.cooldownMs) {
+      setTimeout(() => {
+        if (buttonStatus[button.id] !== "running") {
+          buttonStatus[button.id] = "";
+          cooldownUntil[button.id] = 0;
+          render(LumenState.getState());
+        }
+      }, button.cooldownMs);
+    }
+  }
+
+  function buttonTargetsOnAir(button, programIds) {
+    const action = LumenState.findAction(button.actionId);
+    if (!action || !action.steps) return false;
+    return action.steps.some((step) => step.type === "cue.take" && programIds.includes(step.cueId));
+  }
+
+  LumenState.subscribe(render);
+
+  let lastConn = 0;
+  LumenState.onHeartbeat((ts) => { lastConn = ts; });
+  setInterval(() => {
+    const pill = $("connPill");
+    const fresh = (Date.now() - lastConn) < 4000;
+    pill.className = "pill" + (fresh ? " live" : "");
+    pill.textContent = fresh ? "Overlay connected" : "Waiting for overlay…";
+  }, 1000);
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)) return;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const button = (LumenState.operatorButtons() || []).find((b) => (b.hotkey || "").toLowerCase() === key);
+    if (button) {
+      e.preventDefault();
+      runButton(button);
+      return;
+    }
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      LumenActions.doTake();
+      return;
+    }
+    if (e.key === "Escape") { LumenState.setProgram([]); }
+  });
+})();
+</script>
+</body>
+</html>

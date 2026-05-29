@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Polar Lumen · Overlay (1920×1080)</title>
+<style>
+  html,body { margin:0; padding:0; width:1920px; height:1080px; background:transparent; overflow:hidden; }
+  #stage { position:relative; width:1920px; height:1080px; }
+
+  .lumen-mount {
+    position: absolute;
+    pointer-events: none;
+  }
+  .lumen-mount iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  /* Anchor presets */
+  .lumen-anchor-top-center    { top: 48px;   left: 50%; transform: translateX(-50%); }
+  .lumen-anchor-top-left      { top: 48px;   left: 48px; }
+  .lumen-anchor-top-right     { top: 48px;   right: 48px; }
+  .lumen-anchor-bottom-left   { bottom: 80px; left: 80px; }
+  .lumen-anchor-bottom-center { bottom: 56px;  left: 50%; transform: translateX(-50%); }
+  .lumen-anchor-bottom-right  { bottom: 56px;  right: 48px; }
+  .lumen-anchor-center        { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+</style>
+<script src="/lumen/runtime/lumen.js"></script>
+<script src="/lumen/runtime/state.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+(async function () {
+  "use strict";
+  const stage = document.getElementById("stage");
+  await Promise.all([
+    Lumen.init(stage, { baseUrl: "/lumen/" }),
+    LumenState.ready
+  ]);
+
+  // Pre-mount every registered graphic (hidden iframes ready to play).
+  // Persistent graphics like scorebug stay mounted; transient ones are
+  // mounted-on-demand from the rundown.
+  for (const id of Object.keys(Lumen.manifests)) {
+    Lumen.mount(id, id);
+  }
+
+  // Track previously-on-air cue ids so we can diff & drive lifecycle.
+  const onAir = new Map(); // instanceKey -> cueId
+
+  function cueKey(cue) {
+    // Anchor uniqueness: one instance per anchor (matches CG channel idea).
+    // Allow multiple of same graphic if user wants — we key by cue id.
+    return cue.graphic + "::" + cue.id;
+  }
+
+  // Serialised sync. State changes may arrive while a previous sync is still
+  // awaiting Lumen.cue/take; without the queue, a Clear Air mid-take could leave
+  // a cue mounted-but-not-in-program ("stuck") because the take's onAir.set lands
+  // after the clear's iteration already passed by.
+  let syncing = false;
+  let pendingState = null;
+  async function syncFromState(state) {
+    pendingState = state;
+    if (syncing) return;
+    syncing = true;
+    try {
+      while (pendingState) {
+        const s = pendingState;
+        pendingState = null;
+        await syncOnce(s);
+      }
+    } finally {
+      syncing = false;
+    }
+  }
+
+  async function syncOnce(state) {
+    const program = (state.programIds || []).map((id) => LumenState.findCue(id)).filter(Boolean);
+    const programKeys = new Set(program.map(cueKey));
+
+    // OUT for anything no longer in program
+    for (const [key, cueId] of Array.from(onAir.entries())) {
+      if (!programKeys.has(key)) {
+        const inst = Lumen.instances[key];
+        if (inst) {
+          try { await Lumen.out(key); } catch (_) {}
+          // Unmount transient graphics after exit
+          setTimeout(() => {
+            const i = Lumen.instances[key];
+            if (i && i.wrap && i.wrap.parentNode) i.wrap.parentNode.removeChild(i.wrap);
+            delete Lumen.instances[key];
+          }, 600);
+        }
+        onAir.delete(key);
+      }
+    }
+
+    // LOAD + PLAY for new programs
+    for (const cue of program) {
+      const key = cueKey(cue);
+      if (!Lumen.instances[key]) Lumen.mount(cue.graphic, key);
+      const prevCueId = onAir.get(key);
+      if (prevCueId !== cue.id) {
+        try {
+          await Lumen.cue(key, materialise(cue, state));
+          await Lumen.take(key);
+          onAir.set(key, cue.id);
+          // After awaiting, the program might have changed (e.g. Clear Air pressed
+          // mid-take). If this cue is no longer wanted, out it immediately so it
+          // doesn't get stranded on air.
+          const fresh = LumenState.getState();
+          if (!(fresh.programIds || []).includes(cue.id)) {
+            try { await Lumen.out(key); } catch (_) {}
+            setTimeout(() => {
+              const i = Lumen.instances[key];
+              if (i && i.wrap && i.wrap.parentNode) i.wrap.parentNode.removeChild(i.wrap);
+              delete Lumen.instances[key];
+            }, 600);
+            onAir.delete(key);
+          }
+        } catch (_) {}
+      } else {
+        try { await Lumen.update(key, materialise(cue, state)); } catch (_) {}
+      }
+    }
+  }
+
+  // Resolve live-bound fields (e.g. scorebug pulls from match state)
+  function materialise(cue, state) {
+    const data = Object.assign({}, cue.data || {});
+    if (cue.graphic === "scorebug") {
+      const has = (v) => v !== undefined && v !== null && v !== "";
+      data.homeTeam  = has(data.homeTeam)  ? data.homeTeam  : state.teamHome;
+      data.awayTeam  = has(data.awayTeam)  ? data.awayTeam  : state.teamAway;
+      data.homeScore = has(data.homeScore) ? data.homeScore : state.homeScore;
+      data.awayScore = has(data.awayScore) ? data.awayScore : state.awayScore;
+      data.clock     = has(data.clock)     ? data.clock     : state.clock;
+    }
+    return data;
+  }
+
+  LumenState.subscribe(syncFromState);
+  LumenState.startHeartbeat();
+})();
+</script>
+</body>
+</html>

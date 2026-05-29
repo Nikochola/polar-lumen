@@ -1,0 +1,42 @@
+{
+  "id": "demo",
+  "name": "Demo",
+  "state": {
+    "rundown": [
+      { "id": "c-welcome",  "name": "Welcome",   "group": "Opening", "graphic": "banner",      "data": { "title": "WELCOME" } },
+      { "id": "c-host",     "name": "Host",      "group": "Opening", "graphic": "lower-third", "data": { "name": "Jane Doe", "label": "HOST" } },
+      { "id": "c-scorebug", "name": "Scorebug",  "group": "Match",   "graphic": "scorebug",    "data": {} },
+      { "id": "c-card",     "name": "Player Card","group": "Match",  "graphic": "lower-third", "data": { "name": "Player Name", "label": "GOAL" } },
+      { "id": "c-alert",    "name": "Goal Alert","group": "Match",   "graphic": "alert",       "data": { "label": "GOAL!" } },
+      { "id": "c-thanks",   "name": "Thanks",    "group": "Closing", "graphic": "banner",      "data": { "title": "THANK YOU" } }
+    ],
+    "actions": [
+      { "id": "a-take-scorebug", "name": "Take Scorebug",     "description": "Put the persistent scorebug on air.",   "color": "accent", "defaultGroup": "Match",   "steps": [ { "type": "cue.take", "cueId": "c-scorebug" } ] },
+      { "id": "a-home-goal",     "name": "Home Goal",         "description": "Bump home score and flash GOAL.",       "color": "green",  "defaultGroup": "Match",   "steps": [ { "type": "state.increment", "key": "homeScore", "delta": 1 }, { "type": "cue.take", "cueId": "c-alert" } ] },
+      { "id": "a-away-goal",     "name": "Away Goal",         "description": "Bump away score and flash GOAL.",       "color": "green",  "defaultGroup": "Match",   "steps": [ { "type": "state.increment", "key": "awayScore", "delta": 1 }, { "type": "cue.take", "cueId": "c-alert" } ] },
+      { "id": "a-clear",         "name": "Clear Air",         "description": "Take everything off air.",              "color": "red",    "defaultGroup": "Utility", "steps": [ { "type": "cue.out", "cueId": "*" } ] },
+      { "id": "a-start-clock",   "name": "Start Clock",       "description": "Start the match clock.",                "color": "green",  "defaultGroup": "Utility", "steps": [ { "type": "state.set", "key": "clockRunning", "value": true } ] },
+      { "id": "a-pause-clock",   "name": "Pause Clock",       "description": "Pause the match clock.",                "color": "default","defaultGroup": "Utility", "steps": [ { "type": "state.set", "key": "clockRunning", "value": false } ] }
+    ],
+    "operatorButtons": [
+      { "id": "b-take-scorebug", "actionId": "a-take-scorebug", "label": "Take Scorebug", "page": "Match",  "group": "Setup", "color": "accent",  "icon": "", "hotkey": "",  "confirm": "none", "cooldownMs": 0 },
+      { "id": "b-home-goal",     "actionId": "a-home-goal",     "label": "Home Goal",     "page": "Match",  "group": "Score", "color": "green",   "icon": "", "hotkey": "h", "confirm": "none", "cooldownMs": 0 },
+      { "id": "b-away-goal",     "actionId": "a-away-goal",     "label": "Away Goal",     "page": "Match",  "group": "Score", "color": "green",   "icon": "", "hotkey": "a", "confirm": "none", "cooldownMs": 0 },
+      { "id": "b-start-clock",   "actionId": "a-start-clock",   "label": "Start Clock",   "page": "Match",  "group": "Timer", "color": "green",   "icon": "", "hotkey": "",  "confirm": "none", "cooldownMs": 0 },
+      { "id": "b-pause-clock",   "actionId": "a-pause-clock",   "label": "Pause Clock",   "page": "Match",  "group": "Timer", "color": "default", "icon": "", "hotkey": "",  "confirm": "none", "cooldownMs": 0 },
+      { "id": "b-clear",         "actionId": "a-clear",         "label": "Clear Air",     "page": "Match",  "group": "Setup", "color": "red",     "icon": "", "hotkey": "",  "confirm": "hold", "cooldownMs": 0 }
+    ],
+    "rosters": [],
+    "pageOrder": ["Match"],
+    "homeScore": 0,
+    "awayScore": 0,
+    "teamHome": "HOME",
+    "teamAway": "AWAY",
+    "clock": "00:00",
+    "clockSeconds": 0,
+    "clockRunning": false,
+    "clockDirection": "up",
+    "programIds": [],
+    "previewId": null
+  }
+}

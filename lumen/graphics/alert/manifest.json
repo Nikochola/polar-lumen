@@ -1,0 +1,13 @@
+{
+  "id": "alert",
+  "name": "Full-Screen Alert",
+  "version": "1.0.0",
+  "category": "moment",
+  "anchor": "center",
+  "viewport": { "width": 1920, "height": 1080 },
+  "entry": "index.html",
+  "schema": {
+    "label": { "type": "string", "default": "TOUCHDOWN!" }
+  },
+  "lifecycle": { "inMs": 550, "outMs": 500, "autoOutMs": 3000 }
+}

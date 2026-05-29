@@ -1,0 +1,13 @@
+{
+  "id": "team-card",
+  "name": "Team Card",
+  "version": "1.0.0",
+  "category": "fullscreen",
+  "anchor": "center",
+  "viewport": { "width": 1100, "height": 620 },
+  "entry": "index.html",
+  "schema": {
+    "svg": { "type": "string", "label": "SVG file", "default": "home.svg" }
+  },
+  "lifecycle": { "inMs": 600, "outMs": 600, "autoOutMs": null }
+}

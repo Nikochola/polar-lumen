@@ -1,0 +1,12 @@
+{
+  "name": "Lumen Graphics Pack",
+  "version": "1.0.0",
+  "graphics": [
+    { "id": "banner",      "path": "graphics/banner" },
+    { "id": "lower-third", "path": "graphics/lower-third" },
+    { "id": "scorebug",    "path": "graphics/scorebug" },
+    { "id": "alert",       "path": "graphics/alert" },
+    { "id": "team-card",   "path": "graphics/team-card" },
+    { "id": "scoreboard",  "path": "graphics/scoreboard" }
+  ]
+}

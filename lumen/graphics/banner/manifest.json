@@ -1,0 +1,14 @@
+{
+  "id": "banner",
+  "name": "Top Banner",
+  "version": "1.0.0",
+  "category": "title",
+  "anchor": "top-center",
+  "viewport": { "width": 1200, "height": 220 },
+  "entry": "index.html",
+  "schema": {
+    "title":    { "type": "string", "label": "Title",    "default": "WELCOME" },
+    "subtitle": { "type": "string", "label": "Subtitle", "default": "" }
+  },
+  "lifecycle": { "inMs": 600, "outMs": 450, "autoOutMs": null }
+}

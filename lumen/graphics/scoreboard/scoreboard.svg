@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1028.1 118.55">
+  <defs>
+    <style>
+      .cls-1 { fill: url(#linear-gradient); }
+      .cls-2 { fill: #f9dc4a; font-size: 102.56px; letter-spacing: -.02em; }
+      .cls-2, .cls-3 { font-family: Cutmark-Medium, Cutmark; font-weight: 500; }
+      .cls-4 { fill: #97dfff; }
+      .cls-5 { fill: #f2f2f2; }
+      .cls-6 { fill: #ba3131; }
+      .cls-3 { fill: #fff; font-size: 74.82px; letter-spacing: -.02em; }
+    </style>
+    <linearGradient id="linear-gradient" x1="0" y1="59.27" x2="1028.1" y2="59.27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8786fc"/>
+      <stop offset=".5" stop-color="#3e84f7"/>
+      <stop offset="1" stop-color="#8886f4"/>
+    </linearGradient>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g>
+      <rect id="MainBack" class="cls-1" x="0" y="0" width="1028.1" height="118.55"/>
+      <text id="Team1" class="cls-3" transform="translate(171.92 86.94) scale(.98 1)"><tspan x="0" y="0">TM1</tspan></text>
+      <text id="Team2" class="cls-3" transform="translate(726.49 86.94) scale(.98 1)"><tspan x="0" y="0">TM2</tspan></text>
+      <rect id="TeamColor1" class="cls-4" x="28.92" y="0" width="46.76" height="118.55"/>
+      <rect id="TeamColor2" class="cls-6" x="948" y="0" width="46.76" height="118.55"/>
+      <text id="Score1" class="cls-2" text-anchor="end" transform="translate(478 94.97) scale(.98 1)"><tspan x="0" y="0">0</tspan></text>
+      <text id="Score2" class="cls-2" text-anchor="start" transform="translate(550 94.97) scale(.98 1)"><tspan x="0" y="0">0</tspan></text>
+      <g id="Ball">
+        <polygon class="cls-5" points="522.71 83.52 520.74 86.34 514.69 85.94 508.49 84.52 503.48 80.95 503.33 76.6 508.75 77.19 514.28 77.29 518.58 80.69 522.71 83.52"/>
+        <polygon class="cls-5" points="540.83 76.12 536.51 80.62 530.55 84.63 524.27 86.34 527.22 83.17 531.96 81.13 538.51 76.9 540.83 76.12"/>
+        <polygon class="cls-5" points="534.75 66.22 535.82 74.66 530.8 78.66 524.09 80.67 518.03 76.41 516.13 75.27 519.63 69.91 522.83 64.66 527.66 64.57 532.78 64.45 534.75 66.22"/>
+        <polygon class="cls-5" points="544.55 55.15 546.64 60.38 545.33 66.86 543.04 72.98 538.34 73.83 537.46 68.87 536.52 63.67 538.91 58.62 541.62 53.92 544.55 55.15"/>
+        <polygon class="cls-5" points="543.99 47.21 546.21 52.73 541.68 50.73 538.61 45.23 535.36 39.99 536.43 38.06 540.61 42 543.99 47.21"/>
+        <polygon class="cls-5" points="533.37 37.75 531.63 37.52 524.91 37.61 518.75 35.34 513.8 32.13 518.77 32.19 524.79 32.52 530.59 33.95 533.37 37.75"/>
+        <polygon class="cls-5" points="510.51 33.14 509.66 34.34 504.93 36.55 500.56 39.62 500.02 39.86 504.5 35.79 510.51 33.14"/>
+        <polygon class="cls-5" points="518.45 38.81 515.66 43.26 512.56 47.96 507.31 49.66 501.77 49.23 501.82 41.32 507.31 38.09 512.63 35.24 518.45 38.81"/>
+        <polygon class="cls-5" points="539.97 52.05 537.28 55.34 537.27 55.36 537.26 55.38 534.39 61.78 528.86 61.35 523.59 61.33 518.94 55.83 514.97 49.86 517.59 44.91 520.86 40.15 526.03 39.82 531.25 40.33 532.13 40.9 536.04 46.37 539.97 52.05"/>
+        <polygon class="cls-5" points="494.99 64.14 498.22 69.97 500.86 74.66 501.02 79.87 496.72 75.54 494 70.07 492.23 64.46 494.99 64.14"/>
+        <polygon class="cls-5" points="520.37 62.59 517.37 68.7 513.61 74.4 508.51 74.92 503.53 73.82 500.59 68.41 497.57 62.9 499.48 57.25 501.23 51.6 507.11 51.79 512.94 51.52 515.9 56.44 519.08 61.49 519.1 61.51 519.12 61.52 520.37 62.59"/>
+        <polygon class="cls-5" points="498.98 42.98 499.06 49.92 496.67 56.61 491.86 61.87 491.97 56.49 492.91 50.82 495.35 45.71 498.98 42.98"/>
+      </g>
+    </g>
+  </g>
+</svg>
